@@ -27,6 +27,11 @@ Use `npm` (`package-lock.json` is committed).
 - Leave generated artifacts (`.next/`, `next-env.d.ts`) and lockfile untouched unless intentionally adding dependencies.
 - Keep the `BEGIN:nextjs-agent-*` blocks below intact; `next dev` regenerates them if removed.
 
+## Prompt Shorthand
+
+- `cm` — Stage and commit changes (`git commit`).
+- `ph` — Push commits to the remote (`git push`).
+
 <!-- BEGIN:nextjs-agent-rules -->
 
 ## This is NOT the Next.js you know
