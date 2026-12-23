@@ -2,6 +2,10 @@
 
 Project instructions for AI coding agents working in `enghub`.
 
+## Session Context
+
+- At the start of a new session, read all Markdown files in `docs/` (`docs/*.md`) before planning or making changes to understand the project scope and design.
+
 ## Commands
 
 Use `npm` (`package-lock.json` is committed).
