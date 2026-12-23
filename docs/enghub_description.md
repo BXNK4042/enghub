@@ -4,7 +4,7 @@
 
 **Core Concept:**
 
-Centralized video-aggregation platform strictly for English content (e.g., tutorials, English-learning media) sourced from YouTube, Facebook, TikTok. No other languages allowed. Streaming-style browsing UI similar to YouTube.
+Centralized video-aggregation platform strictly for English content (e.g., tutorials, English-learning media) sourced from YouTube, Facebook, TikTok. No other languages allowed. Streaming-style browsing UI similar to YouTube or Pornhub.
 
 **Key Features:**
 
