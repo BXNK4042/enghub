@@ -31,6 +31,7 @@ Use `npm` (`package-lock.json` is committed).
 
 - `cm` — Stage and commit changes (`git commit`).
 - `ph` — Push commits to the remote (`git push`).
+- `rs` — Discard unstaged changes (`git restore .`).
 
 <!-- BEGIN:nextjs-agent-rules -->
 
