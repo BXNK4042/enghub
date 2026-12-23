@@ -1,0 +1,855 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>แผนสถาปัตยกรรม Backend — เว็บฝึกภาษาอังกฤษ KMITL Exit Exam</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans+Thai:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    /*
+      Utilitarian · Engineering & Backend Architecture Blueprint
+      Hero: compact answer-first headline + deck + 4-column metric strip
+      Section order: Hero -> Architecture SVG Pipeline -> Why FFmpeg+Storage -> Free Tech Stack Table -> DB Schema & API Contract -> 4-Phase Roadmap Band -> Sources
+      Fonts: IBM Plex Sans Thai (headings & body) + IBM Plex Mono (code, API routes, table headers, SVG ticks)
+      Palette: Crisp Gallery White (#FFFFFF), Deep Ink (#0F172A), Secondary (#334155), Muted (#475569), Hairline (#CBD5E1), Accent Cobalt (#1D4ED8 / #1E3A8A text), Accent-2 Emerald (#059669 / #065F46 text)
+      Image radius: 0px (no raster images)
+      Emphasis moment: 4-metric architectural strip under deck
+      Signature element: Full-width 2-phase Backend Pipeline inline SVG diagram
+      Chart types: Abstract geometric architecture pipeline (<svg>)
+    */
+
+    :root {
+      --paper: #FFFFFF;
+      --band: #F4F6F8;
+      --ink: #0F172A;
+      --ink2: #334155;
+      --mute: #475569;
+      --hair: #CBD5E1;
+      --accent: #1D4ED8;
+      --accent-text: #1E3A8A;
+      --accent-2: #059669;
+      --accent-2-text: #065F46;
+      --pad-x: clamp(24px, 10.4vw, 112px);
+      --font-sans: 'IBM Plex Sans Thai', -apple-system, BlinkMacSystemFont, sans-serif;
+      --font-mono: 'IBM Plex Mono', ui-monospace, SFMono-Regular, monospace;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html {
+      background: var(--paper);
+      color: var(--ink);
+      font-family: var(--font-sans);
+      font-size: 16px;
+      line-height: 1.7;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    body {
+      margin: 0;
+      padding: 68px var(--pad-x) 92px;
+      background: var(--paper);
+      color: var(--ink);
+    }
+
+    main {
+      display: grid;
+      grid-template-columns: repeat(12, minmax(0, 1fr));
+      column-gap: 24px;
+    }
+
+    .col-full {
+      grid-column: 1 / -1;
+    }
+
+    .sec-s {
+      margin-top: 64px;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: clamp(32px, 4vw, 48px);
+      font-weight: 700;
+      line-height: 1.22;
+      letter-spacing: -0.02em;
+      color: var(--ink);
+      text-wrap: pretty;
+      max-width: 28ch;
+    }
+
+    .deck {
+      margin: 18px 0 0;
+      font-size: 18px;
+      line-height: 1.65;
+      color: var(--ink2);
+      max-width: 66ch;
+    }
+
+    h2 {
+      margin: 0 0 18px;
+      font-size: clamp(24px, 2.5vw, 30px);
+      font-weight: 700;
+      line-height: 1.3;
+      letter-spacing: -0.015em;
+      color: var(--ink);
+      text-wrap: pretty;
+    }
+
+    h3 {
+      margin: 0 0 8px;
+      font-size: 18px;
+      font-weight: 600;
+      line-height: 1.4;
+      color: var(--ink);
+    }
+
+    p {
+      margin: 0 0 16px;
+      font-size: 16px;
+      line-height: 1.72;
+      color: var(--ink2);
+    }
+
+    p:last-child {
+      margin-bottom: 0;
+    }
+
+    .measure {
+      max-width: 68ch;
+    }
+
+    strong {
+      color: var(--ink);
+      font-weight: 600;
+    }
+
+    a {
+      color: var(--accent-text);
+      text-decoration: underline;
+      text-underline-offset: 3px;
+      text-decoration-thickness: 1px;
+    }
+
+    a:hover {
+      color: var(--accent);
+    }
+
+    code {
+      font-family: var(--font-mono);
+      font-size: 13.5px;
+      color: var(--ink);
+      background: #F1F5F9;
+      padding: 1px 5px;
+      border-radius: 3px;
+    }
+
+    /* Emphasis Metric Strip (Open Canvas, 0 cards) */
+    .metric-strip {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 24px;
+      margin-top: 36px;
+      padding-top: 24px;
+      border-top: 2px solid var(--ink);
+      border-bottom: 1px solid var(--hair);
+      padding-bottom: 24px;
+    }
+
+    .metric-val {
+      font-size: clamp(28px, 3vw, 38px);
+      font-weight: 700;
+      line-height: 1.15;
+      color: var(--accent-text);
+      letter-spacing: -0.02em;
+      white-space: nowrap;
+    }
+
+    .metric-val.alt {
+      color: var(--accent-2-text);
+    }
+
+    .metric-desc {
+      margin-top: 6px;
+      font-size: 14px;
+      line-height: 1.5;
+      color: var(--mute);
+    }
+
+    /* Figure & Inline SVG Pipeline */
+    figure {
+      margin: 0;
+    }
+
+    .fig-title {
+      font-size: 20px;
+      font-weight: 700;
+      line-height: 1.35;
+      color: var(--ink);
+      margin-bottom: 16px;
+      max-width: 62ch;
+    }
+
+    figcaption {
+      margin-top: 12px;
+      font-size: 13.5px;
+      line-height: 1.55;
+      color: var(--mute);
+      max-width: 72ch;
+    }
+
+    .pipeline-svg {
+      display: block;
+      width: 100%;
+      height: auto;
+    }
+
+    .pipeline-svg .node {
+      transition: opacity 0.15s ease;
+    }
+
+    .pipeline-svg:hover .node {
+      opacity: 0.72;
+    }
+
+    .pipeline-svg .node:hover {
+      opacity: 1;
+    }
+
+    /* Asymmetric Split Layout */
+    .split-grid {
+      display: grid;
+      grid-template-columns: repeat(12, minmax(0, 1fr));
+      column-gap: 24px;
+      row-gap: 20px;
+      padding-top: 28px;
+      border-top: 1px solid var(--hair);
+    }
+
+    .split-left {
+      grid-column: 1 / 5;
+    }
+
+    .split-right {
+      grid-column: 5 / -1;
+    }
+
+    /* Key-Point Comparison Columns (Open Canvas) */
+    .two-col-open {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 28px;
+      margin-top: 24px;
+      padding-top: 20px;
+      border-top: 1px solid var(--hair);
+    }
+
+    .col-heading-bad {
+      color: #991B1B;
+      font-weight: 700;
+      font-size: 16px;
+      margin-bottom: 8px;
+    }
+
+    .col-heading-good {
+      color: var(--accent-2-text);
+      font-weight: 700;
+      font-size: 16px;
+      margin-bottom: 8px;
+    }
+
+    /* Open Tables */
+    .table-wrap {
+      width: 100%;
+      overflow-x: auto;
+      margin-top: 16px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      text-align: left;
+      font-size: 15px;
+      line-height: 1.55;
+    }
+
+    thead th {
+      font-family: var(--font-mono);
+      font-size: 12.5px;
+      font-weight: 500;
+      color: var(--mute);
+      padding: 10px 14px 10px 0;
+      border-bottom: 2px solid var(--ink);
+      vertical-align: bottom;
+    }
+
+    tbody td {
+      padding: 13px 14px 13px 0;
+      border-bottom: 1px solid var(--hair);
+      vertical-align: top;
+      color: var(--ink2);
+    }
+
+    tbody td:first-child {
+      font-weight: 600;
+      color: var(--ink);
+    }
+
+    td.num {
+      font-family: var(--font-mono);
+      font-size: 13.5px;
+      white-space: nowrap;
+      color: var(--ink);
+    }
+
+    /* API Contract & JSON Spec */
+    .api-grid {
+      display: grid;
+      grid-template-columns: 7fr 5fr;
+      gap: 32px;
+      margin-top: 32px;
+      padding-top: 24px;
+      border-top: 1px solid var(--hair);
+    }
+
+    .endpoint-list {
+      list-style: none;
+      margin: 12px 0 0;
+      padding: 0;
+    }
+
+    .endpoint-list li {
+      padding: 12px 0;
+      border-bottom: 1px solid var(--hair);
+      font-size: 15px;
+      color: var(--ink2);
+    }
+
+    .endpoint-list li:last-child {
+      border-bottom: none;
+    }
+
+    .method-route {
+      display: block;
+      font-family: var(--font-mono);
+      font-size: 13.5px;
+      font-weight: 500;
+      color: var(--accent-text);
+      margin-bottom: 3px;
+    }
+
+    pre {
+      margin: 12px 0 0;
+      padding: 16px 0 16px 18px;
+      border-left: 3px solid var(--accent);
+      background: transparent;
+      font-family: var(--font-mono);
+      font-size: 13px;
+      line-height: 1.6;
+      color: var(--ink);
+      overflow-x: auto;
+    }
+
+    pre code {
+      background: transparent;
+      padding: 0;
+      font-size: inherit;
+    }
+
+    /* Full-Bleed Roadmap Band (Max 1 Band) */
+    .full-band {
+      grid-column: 1 / -1;
+      margin-inline: calc(-1 * var(--pad-x));
+      padding: 52px var(--pad-x);
+      background: var(--band);
+      border-top: 1px solid var(--hair);
+      border-bottom: 1px solid var(--hair);
+    }
+
+    .roadmap-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 24px;
+      margin-top: 24px;
+    }
+
+    .phase-col {
+      border-top: 2px solid var(--accent);
+      padding-top: 14px;
+    }
+
+    .phase-num {
+      font-family: var(--font-mono);
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--accent-text);
+      margin-bottom: 6px;
+    }
+
+    .phase-col ul {
+      margin: 10px 0 0;
+      padding-left: 18px;
+      color: var(--ink2);
+      font-size: 14.5px;
+      line-height: 1.6;
+    }
+
+    .phase-col li {
+      margin-bottom: 6px;
+    }
+
+    /* Sources */
+    .sources-list {
+      margin: 12px 0 0;
+      padding-left: 20px;
+      font-size: 14.5px;
+      line-height: 1.65;
+      color: var(--ink2);
+    }
+
+    .sources-list li {
+      margin-bottom: 6px;
+    }
+
+    @media screen and (max-width: 900px) {
+      .metric-strip,
+      .roadmap-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+      .split-left,
+      .split-right {
+        grid-column: 1 / -1;
+      }
+      .api-grid,
+      .two-col-open {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media screen and (max-width: 560px) {
+      .metric-strip,
+      .roadmap-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media print {
+      @page { size: A4; margin: 12mm 8mm; background: var(--paper, #fff); }
+      :root { --pad-x: 4mm; }
+      html, body { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+      body { margin: 0 !important; padding: 0 var(--pad-x) !important; }
+      *:not(.img-wrap) { overflow: visible !important; }
+      * { white-space: normal !important; }
+      section, .sec, .sec-s { margin-top: 32px !important; }
+      table { display: table !important; width: 100% !important; max-width: 100% !important; table-layout: auto !important; border-collapse: collapse; font-size: 12px; }
+      thead { display: table-header-group; }
+      tfoot { display: table-row-group; }
+      th, td { overflow-wrap: break-word; padding: 6px 8px !important; }
+      img, svg { max-width: 100% !important; max-height: 185mm; height: auto; }
+      pre, code { white-space: pre-wrap !important; overflow-wrap: break-word; }
+      tr, li, dt, dd, img, svg, figure, blockquote, pre, article, section > div > div, section > div:has(> h2:last-child, > h3:last-child) { break-inside: avoid; }
+      .metric-strip, .roadmap-grid, .two-col-open, .api-grid { break-inside: avoid; }
+      h1, h2, h3, h4, h5, h6, dt, :first-child:has(+ h2, + h3, + h4) { break-after: avoid; break-inside: avoid; }
+      p { orphans: 3; widows: 3; }
+      main > :last-child, section:last-child, ol:last-child, ul:last-child, li:last-child { margin-bottom: 0 !important; }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <!-- Hero: Answer-First Blueprint Header -->
+    <header class="col-full">
+      <h1>แผนสถาปัตยกรรม Backend เว็บฝึกภาษาอังกฤษ KMITL Exit Exam (งบ 0 บาท)</h1>
+      <p class="deck">
+        โครงสร้างระบบหลังบ้านด้วย Python + FastAPI สำหรับจัดการวิดีโอสอนภาษาอังกฤษ ถอดข้อความพร้อมเวลา และให้ LLM สร้างคำถามกลางคลิปอัตโนมัติแบบช่วงคั่น YouTube โดยใช้งบประมาณ 0 บาทตลอดการพัฒนาและส่งงาน (ข้อมูลโควตาฟรีอัปเดต ธ.ค. 2026)
+      </p>
+
+      <div class="metric-strip">
+        <div>
+          <div class="metric-val">50–80%</div>
+          <div class="metric-desc">ขนาดไฟล์วิดีโอที่ลดลงด้วย FFmpeg H.264 720p แทนการบีบอัดเป็น .zip</div>
+        </div>
+        <div>
+          <div class="metric-val alt">0 บาท</div>
+          <div class="metric-desc">งบประมาณทั้งระบบ ใช้ Free Tier ไม่ต้องผูกบัตรเครดิต + รัน Local</div>
+        </div>
+        <div>
+          <div class="metric-val">2 เฟส</div>
+          <div class="metric-desc">สร้างคำถามล่วงหน้าตอนอัปโหลด เพื่อให้ตอนดูคลิปเด้งถามได้ทันทีไม่ดีเลย์</div>
+        </div>
+        <div>
+          <div class="metric-val">4 ตาราง</div>
+          <div class="metric-desc">ฐานข้อมูลหลักเก็บเฉพาะ URL วิดีโอ, Transcript, คำถาม และประวัติการตอบ</div>
+        </div>
+      </div>
+    </header>
+
+    <!-- Visual Centerpiece: 2-Phase System Architecture Pipeline -->
+    <section class="col-full sec-s">
+      <figure>
+        <div class="fig-title">แยกงานบีบอัดและสร้างคำถามไปทำเบื้องหลังตอนอัปโหลด ทำให้เปิดดูคลิปและเด้งคำถามได้ทันทีโดยไม่รอนาน</div>
+        <svg class="pipeline-svg" viewBox="0 0 720 410" width="100%" role="img" aria-label="แผนภาพการทำงาน Backend 2 เฟส: เฟสอัปโหลดประมวลผล AI และเฟสเปิดดูคลิปพร้อมคำถามกลางคลิป">
+          <defs>
+            <marker id="arrow-blue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="#1D4ED8" />
+            </marker>
+            <marker id="arrow-green" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="#059669" />
+            </marker>
+            <marker id="arrow-slate" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="#475569" />
+            </marker>
+          </defs>
+
+          <!-- Phase A Header -->
+          <text x="12" y="24" font-family="IBM Plex Sans Thai, sans-serif" font-size="14" font-weight="700" fill="#1E3A8A">เฟส A: ตอนแอดมินอัปโหลดคลิป (Background Worker — ทำครั้งเดียวต่อ 1 คลิป)</text>
+          <line x1="12" y1="34" x2="708" y2="34" stroke="#CBD5E1" stroke-width="1" />
+
+          <!-- Phase A Nodes -->
+          <g class="node">
+            <title>1. รับไฟล์วิดีโอต้นฉบับผ่าน FastAPI และส่งเข้า Background Task</title>
+            <rect x="12" y="50" width="122" height="72" rx="4" fill="#F8FAFC" stroke="#1D4ED8" stroke-width="1.5" />
+            <text x="73" y="79" text-anchor="middle" font-family="IBM Plex Sans Thai, sans-serif" font-size="14" font-weight="600" fill="#0F172A">1. อัปโหลดคลิป</text>
+            <text x="73" y="101" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="12" fill="#475569">FastAPI Upload</text>
+          </g>
+
+          <line x1="134" y1="86" x2="158" y2="86" stroke="#1D4ED8" stroke-width="1.8" marker-end="url(#arrow-blue)" />
+
+          <g class="node">
+            <title>2. ใช้ FFmpeg ลดขนาดภาพเป็น H.264 720p และแยกไฟล์เสียง .mp3</title>
+            <rect x="160" y="50" width="144" height="72" rx="4" fill="#F8FAFC" stroke="#1D4ED8" stroke-width="1.5" />
+            <text x="232" y="79" text-anchor="middle" font-family="IBM Plex Sans Thai, sans-serif" font-size="14" font-weight="600" fill="#0F172A">2. บีบอัด + แยกเสียง</text>
+            <text x="232" y="101" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="12" fill="#475569">FFmpeg 720p + MP3</text>
+          </g>
+
+          <line x1="304" y1="86" x2="328" y2="86" stroke="#1D4ED8" stroke-width="1.8" marker-end="url(#arrow-blue)" />
+
+          <g class="node">
+            <title>3. ถอดเสียงภาษาอังกฤษพร้อม Timestamp ด้วย Faster-Whisper หรือ Groq</title>
+            <rect x="330" y="50" width="166" height="72" rx="4" fill="#F8FAFC" stroke="#1D4ED8" stroke-width="1.5" />
+            <text x="413" y="79" text-anchor="middle" font-family="IBM Plex Sans Thai, sans-serif" font-size="14" font-weight="600" fill="#0F172A">3. ถอดข้อความ + เวลา</text>
+            <text x="413" y="101" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="12" fill="#475569">Whisper / Groq STT</text>
+          </g>
+
+          <line x1="496" y1="86" x2="520" y2="86" stroke="#1D4ED8" stroke-width="1.8" marker-end="url(#arrow-blue)" />
+
+          <g class="node">
+            <title>4. ส่ง Transcript ให้ Gemini API สร้างคำถามแนว Exit Exam คืนค่าเป็น JSON</title>
+            <rect x="522" y="50" width="186" height="72" rx="4" fill="#EFF6FF" stroke="#1D4ED8" stroke-width="2" />
+            <text x="615" y="79" text-anchor="middle" font-family="IBM Plex Sans Thai, sans-serif" font-size="14" font-weight="700" fill="#1E3A8A">4. LLM สร้างคำถาม</text>
+            <text x="615" y="101" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="12" fill="#1E3A8A">Gemini JSON + Time</text>
+          </g>
+
+          <!-- Vertical arrows down to Storage & DB -->
+          <line x1="232" y1="122" x2="232" y2="164" stroke="#475569" stroke-width="1.6" stroke-dasharray="4 3" marker-end="url(#arrow-slate)" />
+          <text x="242" y="148" font-family="IBM Plex Sans Thai, sans-serif" font-size="12.5" fill="#475569">เก็บไฟล์ .mp4</text>
+
+          <line x1="615" y1="122" x2="615" y2="164" stroke="#475569" stroke-width="1.6" stroke-dasharray="4 3" marker-end="url(#arrow-slate)" />
+          <text x="500" y="148" font-family="IBM Plex Sans Thai, sans-serif" font-size="12.5" fill="#475569">เก็บ URL + บทพูด + คำถาม</text>
+
+          <!-- Storage & Database Layer (Shared Middle) -->
+          <g class="node">
+            <title>Object Storage: เก็บไฟล์วิดีโอที่บีบอัดแล้ว (Local / Backblaze B2 / Supabase)</title>
+            <rect x="76" y="168" width="268" height="60" rx="4" fill="#F1F5F9" stroke="#334155" stroke-width="1.5" />
+            <text x="210" y="194" text-anchor="middle" font-family="IBM Plex Sans Thai, sans-serif" font-size="14" font-weight="700" fill="#0F172A">Object Storage (ที่เก็บไฟล์วิดีโอ)</text>
+            <text x="210" y="214" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="12" fill="#475569">Local / MinIO / Backblaze B2</text>
+          </g>
+
+          <g class="node">
+            <title>Database: เก็บ Metadata, URL วิดีโอ, Transcript และคำถามพร้อม trigger_time_seconds</title>
+            <rect x="376" y="168" width="290" height="60" rx="4" fill="#F1F5F9" stroke="#334155" stroke-width="1.5" />
+            <text x="521" y="194" text-anchor="middle" font-family="IBM Plex Sans Thai, sans-serif" font-size="14" font-weight="700" fill="#0F172A">Database (PostgreSQL / SQLite)</text>
+            <text x="521" y="214" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="12" fill="#475569">videos · transcripts · quizzes</text>
+          </g>
+
+          <!-- Vertical arrows down to Phase B -->
+          <line x1="210" y1="228" x2="210" y2="274" stroke="#059669" stroke-width="1.6" marker-end="url(#arrow-green)" />
+          <line x1="521" y1="228" x2="521" y2="274" stroke="#059669" stroke-width="1.6" marker-end="url(#arrow-green)" />
+
+          <!-- Phase B Header -->
+          <text x="12" y="264" font-family="IBM Plex Sans Thai, sans-serif" font-size="14" font-weight="700" fill="#065F46">เฟส B: ตอนนักศึกษาเปิดดูคลิป (Streaming &amp; Mid-Video Quiz)</text>
+
+          <!-- Phase B Nodes -->
+          <g class="node">
+            <title>1. Frontend สตรีมวิดีโอแบบกรอได้และดึงรายการคำถามพร้อมวินาทีที่กำหนด</title>
+            <rect x="12" y="278" width="222" height="72" rx="4" fill="#ECFDF5" stroke="#059669" stroke-width="1.5" />
+            <text x="123" y="307" text-anchor="middle" font-family="IBM Plex Sans Thai, sans-serif" font-size="14" font-weight="600" fill="#065F46">1. เล่นคลิป + โหลดคำถาม</text>
+            <text x="123" y="329" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="12" fill="#065F46">Stream + GET /quizzes</text>
+          </g>
+
+          <line x1="234" y1="314" x2="258" y2="314" stroke="#059669" stroke-width="1.8" marker-end="url(#arrow-green)" />
+
+          <g class="node">
+            <title>2. เมื่อ currentTime ถึง trigger_time_seconds ให้หยุดคลิปและเด้ง Pop-up คำถาม</title>
+            <rect x="260" y="278" width="218" height="72" rx="4" fill="#ECFDF5" stroke="#059669" stroke-width="1.5" />
+            <text x="369" y="307" text-anchor="middle" font-family="IBM Plex Sans Thai, sans-serif" font-size="14" font-weight="600" fill="#065F46">2. ถึงเวลา → หยุดคลิปถาม</text>
+            <text x="369" y="329" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="12" fill="#065F46">Pause at trigger_time</text>
+          </g>
+
+          <line x1="478" y1="314" x2="502" y2="314" stroke="#059669" stroke-width="1.8" marker-end="url(#arrow-green)" />
+
+          <g class="node">
+            <title>3. ส่งคำตอบไปตรวจและเก็บคะแนนที่ Backend แล้วเล่นวิดีโอต่อ</title>
+            <rect x="504" y="278" width="204" height="72" rx="4" fill="#ECFDF5" stroke="#059669" stroke-width="1.5" />
+            <text x="606" y="307" text-anchor="middle" font-family="IBM Plex Sans Thai, sans-serif" font-size="14" font-weight="600" fill="#065F46">3. ตรวจคำตอบ → ดูคลิปต่อ</text>
+            <text x="606" y="329" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="12" fill="#065F46">POST /submit &amp; Resume</text>
+          </g>
+
+          <!-- Footer Note inside SVG -->
+          <text x="12" y="385" font-family="IBM Plex Sans Thai, sans-serif" font-size="13" fill="#475569">หมายเหตุ: ใช้โมเดล AI เฉพาะในเฟส A เท่านั้น ช่วยประหยัดโควตา Free Tier และรองรับนักศึกษาเปิดดูพร้อมกันได้หลายคน</text>
+        </svg>
+        <figcaption>โครงสร้างการทำงาน 2 เฟสของระบบหลังบ้าน (ชี้เมาส์ที่แต่ละกล่องเพื่อดูรายละเอียดหน้าที่)</figcaption>
+      </figure>
+    </section>
+
+    <!-- Section: Why FFmpeg + Object Storage instead of ZIP in DB -->
+    <section class="col-full sec-s">
+      <div class="split-grid">
+        <div class="split-left">
+          <h2>เปลี่ยนจาก "Zip ลง Database" เป็น FFmpeg + Object Storage</h2>
+          <p>จุดปรับแก้สำคัญที่สุดของโจทย์นี้คือวิธีลดขนาดและเก็บไฟล์วิดีโอ เพื่อให้เว็บใช้งานได้จริงและไม่กินทรัพยากรเซิร์ฟเวอร์จนค้าง</p>
+        </div>
+        <div class="split-right">
+          <p>
+            ไฟล์วิดีโออย่าง <code>.mp4</code> ถูกบีบอัดข้อมูลด้วยอัลกอริทึมภาพและเสียงมาแล้ว การนำไปบีบอัดซ้ำด้วย <code>.zip</code> จึงลดขนาดได้น้อยมาก (แทบเป็น 0%) แถมยังทำให้ระบบต้อง Unzip ไฟล์ทั้งก้อนก่อนเปิดเล่น ส่งผลให้ผู้เรียนไม่สามารถกรอคลิปข้ามไปมาได้ ขณะเดียวกันการยัดไฟล์วิดีโอลงตาราง Database โดยตรงจะทำให้ฐานข้อมูลบวม กิน RAM สูง และช้าลงอย่างรวดเร็ว
+          </p>
+          <p>
+            วิธีมาตรฐานที่แก้โจทย์ "ลดขนาดไฟล์ก่อนเก็บ" ได้ตรงจุดกว่าคือใช้ <strong>FFmpeg</strong> บีบอัดวิดีโอใหม่เป็นความละเอียด 720p (Codec H.264, ค่า CRF 26–28, เสียง AAC 96–128 kbps) พร้อมเปิดแฟล็ก <code>-movflags +faststart</code> เพื่อให้เริ่มเล่นได้ทันทีโดยไม่ต้องรอโหลดจบไฟล์ แล้วแยกเก็บไฟล์ไว้ใน <strong>Object Storage</strong> (หรือโฟลเดอร์บนเครื่องช่วงพัฒนา) ส่วน Database เก็บเฉพาะ URL และข้อมูลข้อความ
+          </p>
+
+          <div class="two-col-open">
+            <div>
+              <div class="col-heading-bad">แนวทางเดิม: Zip เก็บลง Database</div>
+              <p>ไฟล์ .mp4 แทบไม่เล็กลงเมื่อ Zip, กรอคลิปไม่ได้, ต้องรอเซิร์ฟเวอร์แตกไฟล์ทั้งก้อน, ฐานข้อมูลบวมและพังง่ายเมื่อมีหลายคลิป</p>
+            </div>
+            <div>
+              <div class="col-heading-good">แนวทางใหม่: FFmpeg + แยก Storage</div>
+              <p>ลดขนาดคลิปสอนได้จริง 50–80%, สตรีมและกรอคลิปได้ทันทีผ่าน HTTP Range Request, ฐานข้อมูลเบาและค้นหาคำถามได้เร็วมาก</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section: Zero-Cost Tech Stack Table -->
+    <section class="col-full sec-s">
+      <h2>ชุดเครื่องมืองบ 0 บาทที่ทีมเลือกใช้ได้ทันที</h2>
+      <p class="measure">
+        ทุกตัวเลือกด้านล่างรองรับภาษา Python ใช้งานได้ฟรีโดยไม่ต้องผูกบัตรเครดิต (ตรวจสอบเงื่อนไขโควตาฟรี ณ เดือนธันวาคม 2026) และสามารถย้ายขึ้น Cloud จริงได้ในอนาคตโดยแทบไม่ต้องแก้โครงสร้างโค้ด
+      </p>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>ส่วนประกอบ</th>
+              <th>ตัวเลือกหลักที่แนะนำ</th>
+              <th>โควตาฟรี / บัตรเครดิต</th>
+              <th>เหตุผลและตัวเลือกสำรอง</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Backend API</td>
+              <td><strong>Python + FastAPI</strong></td>
+              <td class="num">ฟรี 100% / ไม่ใช้บัตร</td>
+              <td>เชื่อมกับ AI/FFmpeg ได้เนียนที่สุด มีหน้า Swagger UI ให้ทีม Frontend เทสต์ API อัตโนมัติ และมี <code>BackgroundTasks</code> ในตัว</td>
+            </tr>
+            <tr>
+              <td>บีบอัดวิดีโอ</td>
+              <td><strong>FFmpeg</strong></td>
+              <td class="num">ฟรี 100% / โอเพนซอร์ส</td>
+              <td>มาตรฐานอุตสาหกรรม เรียกผ่าน <code>subprocess</code> ใน Python ใช้ลดขนาดวิดีโอและแยกไฟล์เสียง <code>.mp3</code> ในคำสั่งเดียว</td>
+            </tr>
+            <tr>
+              <td>ถอดข้อความ (STT)</td>
+              <td><strong>Faster-Whisper</strong> หรือ <strong>Groq Whisper API</strong></td>
+              <td class="num">ฟรี / ไม่ใช้บัตร</td>
+              <td><a href="https://www.assemblyai.com/blog/top-open-source-stt-options-for-voice-applications" target="_blank" rel="noopener noreferrer">Faster-Whisper</a> รันฟรีบนเครื่อง เร็วกว่า Whisper ปกติสูงสุด 4 เท่า หากเครื่องไม่มี GPU ใช้ <a href="https://synthhires.com/journal/groq-api-free-tier-limits-2026" target="_blank" rel="noopener noreferrer">Groq API</a> ที่มี Whisper บน Free Tier ได้เลย</td>
+            </tr>
+            <tr>
+              <td>LLM สร้างคำถาม</td>
+              <td><strong>Gemini API</strong> (3.8 Flash / 3.5 Flash-Lite / 4 Hydrogen)</td>
+              <td class="num">ฟรี / ไม่ใช้บัตร</td>
+              <td>สมัครผ่าน Google AI Studio มี <a href="https://klymentiev.com/blog/gemini-api-free-tier" target="_blank" rel="noopener noreferrer">Free Tier</a> รองรับ Structured JSON Output แม่นยำ สำรองคือ <a href="https://synthhires.com/journal/groq-api-free-tier-limits-2026" target="_blank" rel="noopener noreferrer">Groq API</a> (Llama 4 / Qwen3) หรือรัน Ollama ออฟไลน์</td>
+            </tr>
+            <tr>
+              <td>Database</td>
+              <td><strong>PostgreSQL (Supabase)</strong> หรือ <strong>SQLite</strong></td>
+              <td class="num">500 MB ฟรี / ไม่ใช้บัตร</td>
+              <td><a href="https://supabase.com/pricing" target="_blank" rel="noopener noreferrer">Supabase</a> ให้ PostgreSQL ฟรี 500 MB รองรับคอลัมน์ <code>JSONB</code> เก็บช้อยส์คำถามง่าย ช่วงรันเทสต์บนเครื่องใช้ SQLite ก่อนได้</td>
+            </tr>
+            <tr>
+              <td>ที่เก็บไฟล์วิดีโอ</td>
+              <td><strong>Local Folder / MinIO</strong> (ช่วงพัฒนา) หรือ <strong>Backblaze B2</strong> (ขึ้นเว็บ)</td>
+              <td class="num">10 GB ฟรี / ไม่ใช้บัตร</td>
+              <td><a href="https://www.backblaze.com/cloud-storage/pricing" target="_blank" rel="noopener noreferrer">Backblaze B2</a> ให้ฟรี 10 GB ตลอดชีพแบบไม่ต้องผูกบัตรและฟรี Egress 3 เท่า หรือใช้ <a href="https://supabase.com/pricing" target="_blank" rel="noopener noreferrer">Supabase Storage</a> ฟรี 1 GB (จำกัด 50 MB/ไฟล์)</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Section: Database Schema & Frontend API Contract -->
+    <section class="col-full sec-s">
+      <h2>โครงสร้างฐานข้อมูลและสัญญา API สำหรับเชื่อมกับ Frontend</h2>
+      <p class="measure">
+        ออกแบบฐานข้อมูลให้เรียบง่ายที่สุดเพียง 4 ตาราง และตกลงโครงสร้าง JSON ของ API ไว้ล่วงหน้า เพื่อให้เพื่อนฝั่ง Frontend สามารถสร้างตัวเล่นวิดีโอและหน้าต่างเด้งคำถามขนานกันไปได้ทันที
+      </p>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>ชื่อตาราง</th>
+              <th>คอลัมน์สำคัญ</th>
+              <th>หน้าที่ในระบบ</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><code>videos</code></td>
+              <td><code>id</code>, <code>title</code>, <code>video_url</code>, <code>duration_sec</code>, <code>status</code>, <code>created_at</code></td>
+              <td>เก็บข้อมูลคลิปและสถานะงานเบื้องหลัง (<code>processing</code> / <code>ready</code> / <code>failed</code>)</td>
+            </tr>
+            <tr>
+              <td><code>transcripts</code></td>
+              <td><code>id</code>, <code>video_id</code>, <code>full_text</code>, <code>segments_json</code></td>
+              <td>เก็บบทพูดภาษาอังกฤษทั้งหมดและข้อความแยกตามช่วงเวลา (ใช้แสดงซับไตเติลหรือสั่งสร้างคำถามใหม่ได้)</td>
+            </tr>
+            <tr>
+              <td><code>quizzes</code></td>
+              <td><code>id</code>, <code>video_id</code>, <code>trigger_time_sec</code>, <code>question_text</code>, <code>choices_json</code>, <code>correct_answer</code>, <code>explanation</code></td>
+              <td>เก็บชุดคำถามที่ LLM สร้างไว้ พร้อมวินาทีที่ต้องสั่งหยุดคลิปเพื่อเด้งถาม</td>
+            </tr>
+            <tr>
+              <td><code>quiz_attempts</code></td>
+              <td><code>id</code>, <code>user_id</code>, <code>quiz_id</code>, <code>selected_answer</code>, <code>is_correct</code>, <code>answered_at</code></td>
+              <td>บันทึกคะแนนการฝึกของนักศึกษา และกันไม่ให้คำถามข้อที่ตอบไปแล้วเด้งซ้ำ</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="api-grid">
+        <div>
+          <h3>REST API หลัก 5 เส้นที่ Backend ต้องเตรียม</h3>
+          <ul class="endpoint-list">
+            <li>
+              <span class="method-route">POST /api/videos/upload</span>
+              รับไฟล์วิดีโอจากแอดมิน คืนค่า <code>video_id</code> และสถานะ <code>processing</code> ทันที แล้วเริ่มสายงาน FFmpeg → STT → LLM เบื้องหลัง
+            </li>
+            <li>
+              <span class="method-route">GET /api/videos/{id}</span>
+              เช็กสถานะการประมวลผล ดูชื่อคลิป ความยาว และรับ URL สำหรับเปิดเล่นวิดีโอ
+            </li>
+            <li>
+              <span class="method-route">GET /api/videos/{id}/stream</span>
+              เสิร์ฟไฟล์วิดีโอแบบรองรับ <code>HTTP Range Request</code> (กรณีเก็บไฟล์บน Local/Server) เพื่อให้นักศึกษากรอคลิปได้ลื่น
+            </li>
+            <li>
+              <span class="method-route">GET /api/videos/{id}/quizzes</span>
+              ส่งรายการคำถามทั้งหมดของคลิปนั้นเรียงตามเวลา <code>trigger_time_sec</code> (ยังไม่ส่งเฉลยไปให้ Frontend)
+            </li>
+            <li>
+              <span class="method-route">POST /api/quizzes/{quiz_id}/submit</span>
+              รับคำตอบที่นักศึกษาเลือก ตรวจความถูกต้อง บันทึกลง <code>quiz_attempts</code> และส่งเฉลยพร้อมคำอธิบายกลับไป
+            </li>
+          </ul>
+        </div>
+
+        <div>
+          <h3>ตัวอย่าง JSON ที่ส่งให้ Frontend</h3>
+          <p>Frontend ใช้ค่า <code>trigger_time_sec</code> เทียบกับ <code>video.currentTime</code> เพื่อหยุดคลิปและเด้งถาม</p>
+          <pre><code>{
+  "video_id": 12,
+  "quizzes": [
+    {
+      "quiz_id": 101,
+      "trigger_time_sec": 180,
+      "category": "Grammar",
+      "question": "Which sentence uses Present Perfect correctly?",
+      "choices": {
+        "A": "She has went to KMITL.",
+        "B": "She has been to KMITL twice.",
+        "C": "She have gone yesterday.",
+        "D": "She going to KMITL now."
+      }
+    }
+  ]
+}</code></pre>
+        </div>
+      </div>
+    </section>
+
+    <!-- Full-Bleed Band: 4-Phase Implementation Roadmap -->
+    <section class="full-band sec-s">
+      <h2>แผนลงมือทำ 4 เฟส (เริ่มจากสคริปต์เดี่ยวจนเชื่อมครบทั้งเว็บ)</h2>
+      <p class="measure">
+        แบ่งงานเป็น 4 รอบชัดเจนเพื่อให้ทดสอบส่วนที่เสี่ยงที่สุด (บีบอัดคลิป + ถอดเสียง + LLM ออกข้อสอบ) ให้ผ่านก่อน แล้วค่อยประกอบเป็น API เชื่อมกับทีม Frontend
+      </p>
+
+      <div class="roadmap-grid">
+        <div class="phase-col">
+          <div class="phase-num">Phase 1 · Prototype</div>
+          <h3>สคริปต์ AI ต้นแบบ</h3>
+          <ul>
+            <li>เขียนสคริปต์ Python 1 ไฟล์ทดสอบกับคลิปจริง</li>
+            <li>บีบอัดคลิปด้วย FFmpeg + แยกไฟล์เสียง MP3</li>
+            <li>ส่งถอดข้อความพร้อม Timestamp</li>
+            <li>ยิง Gemini API ให้คืนคำถามเป็น JSON</li>
+          </ul>
+        </div>
+
+        <div class="phase-col">
+          <div class="phase-num">Phase 2 · Core API</div>
+          <h3>ขึ้นโครง FastAPI + DB</h3>
+          <ul>
+            <li>สร้างตาราง 4 ตารางด้วย SQLAlchemy</li>
+            <li>ทำ API อัปโหลด, ดึงรายการคลิป และสตรีมวิดีโอ</li>
+            <li>ทำ API ดึงคำถามและส่งตรวจคำตอบ</li>
+            <li>ส่งลิงก์ Swagger UI ให้ Frontend เริ่มเชื่อม</li>
+          </ul>
+        </div>
+
+        <div class="phase-col">
+          <div class="phase-num">Phase 3 · Async &amp; Prompt</div>
+          <h3>งานเบื้องหลัง + จูนข้อสอบ</h3>
+          <ul>
+            <li>ย้าย Pipeline เฟส 1 เข้า <code>BackgroundTasks</code></li>
+            <li>อัปเดตสถานะคลิป <code>processing → ready</code></li>
+            <li>จูน Prompt ให้คำถามตรงแนว KMITL Exit Exam</li>
+            <li>เพิ่มระบบกันข้อผิดพลาดหาก LLM คืน JSON เพี้ยน</li>
+          </ul>
+        </div>
+
+        <div class="phase-col">
+          <div class="phase-num">Phase 4 · Integration</div>
+          <h3>เชื่อมระบบ + ขึ้นใช้งานจริง</h3>
+          <ul>
+            <li>ทดสอบจังหวะ Pause/Resume ร่วมกับ Frontend</li>
+            <li>เชื่อมต่อ Storage ฟรี (Backblaze B2 / Supabase)</li>
+            <li>เพิ่มหน้าสรุปคะแนนและประวัติการฝึก</li>
+            <li>ทดสอบรับผู้ใช้หลายคนพร้อมกันก่อนส่งงาน</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- Sources -->
+    <section class="col-full sec-s">
+      <h2>แหล่งอ้างอิงโควตาฟรี (ธ.ค. 2026)</h2>
+      <ol class="sources-list">
+        <li><a href="https://klymentiev.com/blog/gemini-api-free-tier" target="_blank" rel="noopener noreferrer">Gemini API Free Tier 2026: Models, Limits, and Keys</a> — รายการรุ่น Gemini ที่ใช้งานฟรีบน Google AI Studio โดยไม่ต้องผูกบัตรเครดิต</li>
+        <li><a href="https://synthhires.com/journal/groq-api-free-tier-limits-2026" target="_blank" rel="noopener noreferrer">Groq API Free Tier in 2026</a> — รายละเอียดโควตาฟรีสำหรับ Whisper, Llama 4 และ Qwen3 บน Groq</li>
+        <li><a href="https://www.assemblyai.com/blog/top-open-source-stt-options-for-voice-applications" target="_blank" rel="noopener noreferrer">Best Open-Source Speech-to-Text Models (AssemblyAI)</a> — ข้อมูลประสิทธิภาพของ Faster-Whisper เทียบกับ Whisper รุ่นมาตรฐาน</li>
+        <li><a href="https://www.backblaze.com/cloud-storage/pricing" target="_blank" rel="noopener noreferrer">Backblaze B2 Cloud Storage Pricing</a> — เงื่อนไขพื้นที่ฟรี 10 GB ไม่ต้องผูกบัตรและฟรี Egress 3 เท่า</li>
+        <li><a href="https://supabase.com/pricing" target="_blank" rel="noopener noreferrer">Supabase Pricing &amp; Free Plan</a> — เงื่อนไข Free Plan (500 MB Database, 1 GB Storage, 5 GB Egress, จำกัด 50 MB/ไฟล์)</li>
+      </ol>
+    </section>
+  </main>
+</body>
+</html>
