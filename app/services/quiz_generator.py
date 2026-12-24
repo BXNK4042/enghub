@@ -89,7 +89,12 @@ Timestamped Transcript:
 
     client = genai.Client(api_key=settings.gemini_api_key)
 
-    fallback_models = ["gemini-3.7-flash", "gemini-2.5-flash"]
+    fallback_models = [
+        "gemini-3.7-flash",
+        "gemini-3.6-flash",
+        "gemini-3.5-flash",
+        "gemini-3.5-flash-lite",
+    ]
     candidate_models: list[str] = [settings.gemini_model]
     for fallback in fallback_models:
         if fallback not in candidate_models:
@@ -119,6 +124,12 @@ Timestamped Transcript:
                 break
             except genai_errors.APIError as exc:
                 last_exc = exc
+                if exc.code == 404:
+                    logger.warning(
+                        "Gemini model '%s' returned 404 NOT_FOUND; trying next fallback model...",
+                        model_name,
+                    )
+                    break
                 is_retryable = exc.code in (429, 500, 502, 503, 504)
                 if not is_retryable:
                     raise
