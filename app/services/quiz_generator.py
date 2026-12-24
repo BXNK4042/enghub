@@ -87,20 +87,25 @@ Timestamped Transcript:
 {transcript_block}
 """
 
-    client = genai.Client(api_key=settings.gemini_api_key)
+    client = genai.Client(
+        api_key=settings.gemini_api_key,
+        http_options=types.HttpOptions(
+            timeout=30000,
+            retry_options=types.HttpRetryOptions(attempts=1),
+        ),
+    )
 
     fallback_models = [
-        "gemini-3.7-flash",
         "gemini-3.6-flash",
-        "gemini-3.5-flash",
         "gemini-3.5-flash-lite",
+        "gemini-3.7-flash",
+        "gemini-3.5-flash",
     ]
     candidate_models: list[str] = [settings.gemini_model]
     for fallback in fallback_models:
         if fallback not in candidate_models:
             candidate_models.append(fallback)
 
-    retry_delays = (2, 5)
     response = None
     last_exc: Exception | None = None
 
@@ -110,7 +115,8 @@ Timestamped Transcript:
             total_count,
             model_name,
         )
-        for attempt in range(len(retry_delays) + 1):
+        max_attempts = 2
+        for attempt in range(max_attempts):
             try:
                 response = client.models.generate_content(
                     model=model_name,
@@ -124,32 +130,30 @@ Timestamped Transcript:
                 break
             except genai_errors.APIError as exc:
                 last_exc = exc
-                if exc.code == 404:
+                # Fail fast to next fallback model on quota (429), deprecated (404), or timeout (504)
+                if exc.code in (404, 429, 504):
                     logger.warning(
-                        "Gemini model '%s' returned 404 NOT_FOUND; trying next fallback model...",
-                        model_name,
-                    )
-                    break
-                is_retryable = exc.code in (429, 500, 502, 503, 504)
-                if not is_retryable:
-                    raise
-                if attempt < len(retry_delays):
-                    delay = retry_delays[attempt]
-                    logger.warning(
-                        "Gemini model '%s' returned %s (attempt %d/%d). Retrying in %ds...",
+                        "Gemini model '%s' returned %s; switching immediately to next fallback model...",
                         model_name,
                         exc.code,
-                        attempt + 1,
-                        len(retry_delays) + 1,
-                        delay,
                     )
-                    time.sleep(delay)
-                else:
+                    break
+                if exc.code in (500, 502, 503):
+                    if attempt + 1 < max_attempts:
+                        logger.warning(
+                            "Gemini model '%s' returned %s; retrying once in 2s...",
+                            model_name,
+                            exc.code,
+                        )
+                        time.sleep(2)
+                        continue
                     logger.warning(
                         "Gemini model '%s' remained unavailable (%s); trying next fallback model...",
                         model_name,
                         exc.code,
                     )
+                    break
+                raise
         if response is not None:
             break
 
