@@ -73,8 +73,8 @@ Base URL (local): `http://127.0.0.1:8000` | Swagger UI: `http://127.0.0.1:8000/d
 |---|---|---|---|
 | `GET` | `/health` | Health check | Returns `{"status": "ok", "service": "Eng hub API"}` |
 | `POST` | `/api/videos/upload` | Upload video & start AI pipeline | `multipart/form-data`: `file`, `title`, `description?`. Returns `202` with `video_id`, `status: "processing"`. Rejects blank title (`422`), empty/invalid file (`400`), oversized file (`413`). |
-| `GET` | `/api/videos` | List all videos | Ordered newest first. Includes `id`, `title`, `description`, `duration_sec`, `status`, `created_at`. |
-| `GET` | `/api/videos/{video_id}` | Video details & status | Returns metadata, `error_message`, and `stream_url` (`/api/videos/{id}/stream` when `status == "ready"`). |
+| `GET` | `/api/videos` | List all videos | Ordered newest first. Includes `id`, `title`, `description`, `duration_sec`, `status`, `progress_percent` (0–100), `progress_stage`, `created_at`. |
+| `GET` | `/api/videos/{video_id}` | Video details & status | Returns metadata, live `progress_percent` & `progress_stage` (`queued` -> `compressing` -> `extracting_audio` -> `transcribing` -> `generating_quizzes` -> `saving` -> `completed`), `error_message`, and `stream_url`. |
 | `GET` | `/api/videos/{video_id}/stream` | Stream compressed `.mp4` | Supports HTTP `Range` (`206 Partial Content`, `Accept-Ranges: bytes`) for smooth seeking in HTML5 `<video>`. |
 | `GET` | `/api/videos/{video_id}/quizzes` | Fetch checkpoint quizzes | Ordered by `trigger_time_sec` ASC. **Intentionally omits `correct_answer` and `explanation`** so students cannot inspect answers early. |
 | `POST` | `/api/quizzes/{quiz_id}/submit` | Submit & grade answer | JSON body: `{"user_id": "67200324", "selected_answer": "A"}`. Saves to `quiz_attempts` and returns `is_correct`, `correct_answer`, `explanation`, `answered_at`. |

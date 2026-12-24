@@ -32,6 +32,7 @@ def _recover_interrupted_jobs() -> None:
             .where(Video.status == "processing")
             .values(
                 status="failed",
+                progress_stage="failed",
                 error_message="Processing was interrupted by a server restart. Please upload again.",
             )
         )

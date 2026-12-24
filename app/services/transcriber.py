@@ -1,11 +1,12 @@
 """Speech-to-Text service supporting local faster-whisper and optional Groq Whisper API."""
 
+from collections.abc import Callable
 import logging
 from pathlib import Path
 import shutil
 import subprocess
 import threading
-from typing import Any
+from typing import Any, Optional
 
 import httpx
 import numpy as np
@@ -90,44 +91,70 @@ def _run_whisper_transcribe(
     model_size: str,
     device: str,
     compute_type: str,
+    duration_sec: Optional[float] = None,
+    on_progress: Optional[Callable[[float], None]] = None,
 ) -> tuple[str, list[dict[str, Any]]]:
     model = _load_whisper_model(model_size, device, compute_type)
     raw_segments, _info = model.transcribe(
         audio_array,
         language="en",
-        vad_filter=True,
+        vad_filter=False,
+        condition_on_previous_text=False,
     )
 
+    total_duration = duration_sec if (duration_sec and duration_sec > 0) else (len(audio_array) / 16000.0)
     segments: list[dict[str, Any]] = []
     for seg in raw_segments:
         text = seg.text.strip()
         if not text:
             continue
+        end_sec = round(float(seg.end), 2)
         segments.append(
             {
                 "start": round(float(seg.start), 2),
-                "end": round(float(seg.end), 2),
+                "end": end_sec,
                 "text": text,
             }
         )
+        if on_progress and total_duration > 0:
+            on_progress(min(1.0, max(0.0, end_sec / total_duration)))
 
     full_text = " ".join(item["text"] for item in segments)
     return full_text, segments
 
 
-def _transcribe_local(audio_path: Path, model_size: str) -> tuple[str, list[dict[str, Any]]]:
+def _transcribe_local(
+    audio_path: Path,
+    model_size: str,
+    duration_sec: Optional[float] = None,
+    on_progress: Optional[Callable[[float], None]] = None,
+) -> tuple[str, list[dict[str, Any]]]:
     audio_array = _decode_audio_pcm(audio_path)
     device, compute_type = _detect_whisper_device()
 
     try:
-        return _run_whisper_transcribe(audio_array, model_size, device, compute_type)
+        return _run_whisper_transcribe(
+            audio_array,
+            model_size,
+            device,
+            compute_type,
+            duration_sec=duration_sec,
+            on_progress=on_progress,
+        )
     except Exception as exc:
         if device == "cuda":
             logger.warning(
                 "CUDA transcription failed (%s); falling back to CPU (int8).",
                 exc,
             )
-            return _run_whisper_transcribe(audio_array, model_size, "cpu", "int8")
+            return _run_whisper_transcribe(
+                audio_array,
+                model_size,
+                "cpu",
+                "int8",
+                duration_sec=duration_sec,
+                on_progress=on_progress,
+            )
         raise
 
 
@@ -172,7 +199,11 @@ def _transcribe_groq(
     return full_text, segments
 
 
-def transcribe_audio(audio_path: Path) -> tuple[str, list[dict[str, Any]]]:
+def transcribe_audio(
+    audio_path: Path,
+    duration_sec: Optional[float] = None,
+    on_progress: Optional[Callable[[float], None]] = None,
+) -> tuple[str, list[dict[str, Any]]]:
     """Transcribe an English audio file into `(full_text, timestamped_segments)`."""
     settings = get_settings()
     provider = settings.stt_provider.lower()
@@ -183,15 +214,23 @@ def transcribe_audio(audio_path: Path) -> tuple[str, list[dict[str, Any]]]:
             audio_path.name,
             settings.groq_whisper_model,
         )
-        return _transcribe_groq(
+        result = _transcribe_groq(
             audio_path=audio_path,
             api_key=settings.groq_api_key,
             model_name=settings.groq_whisper_model,
         )
+        if on_progress:
+            on_progress(1.0)
+        return result
 
     logger.info(
         "Transcribing '%s' locally with faster-whisper (%s).",
         audio_path.name,
         settings.whisper_model,
     )
-    return _transcribe_local(audio_path=audio_path, model_size=settings.whisper_model)
+    return _transcribe_local(
+        audio_path=audio_path,
+        model_size=settings.whisper_model,
+        duration_sec=duration_sec,
+        on_progress=on_progress,
+    )

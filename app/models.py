@@ -22,6 +22,8 @@ class Video(Base):
     video_path: Mapped[Optional[str]] = mapped_column(String(512), nullable=True)
     duration_sec: Mapped[Optional[float]] = mapped_column(Float, nullable=True)
     status: Mapped[str] = mapped_column(String(32), nullable=False, default="processing", index=True)
+    progress_percent: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    progress_stage: Mapped[Optional[str]] = mapped_column(String(64), nullable=True, default="queued")
     error_message: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False, default=_utc_now

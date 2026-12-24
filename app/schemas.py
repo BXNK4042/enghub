@@ -28,6 +28,8 @@ class VideoListItem(BaseModel):
     description: Optional[str] = None
     duration_sec: Optional[float] = None
     status: str
+    progress_percent: int = 0
+    progress_stage: Optional[str] = None
     created_at: datetime
 
 
@@ -39,6 +41,8 @@ class VideoDetailResponse(BaseModel):
     description: Optional[str] = None
     duration_sec: Optional[float] = None
     status: str
+    progress_percent: int = 0
+    progress_stage: Optional[str] = None
     error_message: Optional[str] = None
     stream_url: Optional[str] = None
     created_at: datetime

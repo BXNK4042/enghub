@@ -181,6 +181,8 @@ async def upload_video(
         title=cleaned_title,
         description=description.strip() if description else None,
         status="processing",
+        progress_percent=0,
+        progress_stage="queued",
     )
     db.add(video)
     db.commit()
@@ -220,6 +222,8 @@ def get_video(video_id: int, db: Session = Depends(get_db)) -> VideoDetailRespon
         description=video.description,
         duration_sec=video.duration_sec,
         status=video.status,
+        progress_percent=video.progress_percent,
+        progress_stage=video.progress_stage,
         error_message=video.error_message,
         stream_url=stream_url,
         created_at=video.created_at,
