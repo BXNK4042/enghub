@@ -24,7 +24,7 @@ class Settings(BaseSettings):
 
     # Speech-to-Text settings
     stt_provider: Literal["local", "groq"] = "local"
-    whisper_model: str = "base"
+    whisper_model: str = "distil-large-v3"
     groq_api_key: str = ""
     groq_whisper_model: str = "whisper-large-v3-turbo"
 
