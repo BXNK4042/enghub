@@ -19,6 +19,8 @@ class Video(Base):
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
     title: Mapped[str] = mapped_column(String(255), nullable=False)
     description: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    source_type: Mapped[str] = mapped_column(String(16), nullable=False, default="upload")
+    youtube_id: Mapped[Optional[str]] = mapped_column(String(32), nullable=True, index=True)
     video_path: Mapped[Optional[str]] = mapped_column(String(512), nullable=True)
     duration_sec: Mapped[Optional[float]] = mapped_column(Float, nullable=True)
     status: Mapped[str] = mapped_column(String(32), nullable=False, default="processing", index=True)

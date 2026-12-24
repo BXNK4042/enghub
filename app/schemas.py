@@ -20,12 +20,20 @@ class VideoUploadResponse(BaseModel):
     message: str
 
 
+class YouTubeImportRequest(BaseModel):
+    youtube_url: str = Field(..., min_length=5, description="YouTube video URL or 11-char video ID.")
+    title: Optional[str] = Field(None, max_length=255, description="Optional custom title (auto-fetched if omitted).")
+    description: Optional[str] = Field(None, description="Optional lesson description.")
+
+
 class VideoListItem(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
     id: int
     title: str
     description: Optional[str] = None
+    source_type: str = "upload"
+    youtube_id: Optional[str] = None
     duration_sec: Optional[float] = None
     status: str
     progress_percent: int = 0
@@ -39,6 +47,9 @@ class VideoDetailResponse(BaseModel):
     id: int
     title: str
     description: Optional[str] = None
+    source_type: str = "upload"
+    youtube_id: Optional[str] = None
+    embed_url: Optional[str] = None
     duration_sec: Optional[float] = None
     status: str
     progress_percent: int = 0

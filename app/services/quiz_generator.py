@@ -36,12 +36,12 @@ def _build_transcript_prompt_block(segments: list[dict[str, Any]]) -> str:
 
 
 def _compute_question_targets(duration_sec: float) -> tuple[int, int]:
-    """Return `(mid_video_count, total_count)` targeting 1 question per ~3-5 min + 1 end summary."""
+    """Return `(mid_video_count, total_count)` targeting 1 question per ~3-5 min + 1 end summary (capped for long videos)."""
     if duration_sec < 60:
         return 0, 1
     if duration_sec < 180:
         return 1, 2
-    mid_count = max(1, round(duration_sec / 240.0))  # ~1 every 4 minutes (3-5 min window)
+    mid_count = min(15, max(1, round(duration_sec / 240.0)))  # ~1 every 4 min, max 15 mid + 1 summary
     return mid_count, mid_count + 1
 
 

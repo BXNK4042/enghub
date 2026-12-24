@@ -32,10 +32,16 @@ from app.schemas import (
     VideoListItem,
     VideoTranscriptResponse,
     VideoUploadResponse,
+    YouTubeImportRequest,
 )
 from app.services.quiz_generator import generate_quizzes
 from app.services.storage import get_storage
 from app.services.video_processor import process_video_pipeline
+from app.services.youtube_processor import (
+    extract_youtube_id,
+    fetch_youtube_title,
+    process_youtube_pipeline,
+)
 
 router = APIRouter(prefix="/api/videos", tags=["Videos"])
 
@@ -197,6 +203,51 @@ async def upload_video(
     )
 
 
+@router.post(
+    "/youtube",
+    response_model=VideoUploadResponse,
+    status_code=status.HTTP_202_ACCEPTED,
+)
+def import_youtube_video(
+    payload: YouTubeImportRequest,
+    background_tasks: BackgroundTasks,
+    db: Session = Depends(get_db),
+) -> VideoUploadResponse:
+    """Import a YouTube video by URL (embed playback, zero video storage, supports long videos)."""
+    try:
+        youtube_id = extract_youtube_id(payload.youtube_url)
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+            detail=str(exc),
+        ) from exc
+
+    cleaned_title = (payload.title or "").strip()
+    if not cleaned_title:
+        cleaned_title = fetch_youtube_title(youtube_id) or f"YouTube Lesson ({youtube_id})"
+
+    video = Video(
+        title=cleaned_title,
+        description=payload.description.strip() if payload.description else None,
+        source_type="youtube",
+        youtube_id=youtube_id,
+        status="processing",
+        progress_percent=0,
+        progress_stage="queued",
+    )
+    db.add(video)
+    db.commit()
+    db.refresh(video)
+
+    background_tasks.add_task(process_youtube_pipeline, video.id, youtube_id)
+
+    return VideoUploadResponse(
+        video_id=video.id,
+        status=video.status,
+        message=f"YouTube video ({youtube_id}) queued. Transcript extraction and quiz generation are running in the background.",
+    )
+
+
 @router.get("", response_model=list[VideoListItem])
 def list_videos(db: Session = Depends(get_db)) -> list[VideoListItem]:
     """List all videos ordered newest first with status and duration."""
@@ -215,11 +266,23 @@ def get_video(video_id: int, db: Session = Depends(get_db)) -> VideoDetailRespon
             detail=f"Video {video_id} not found.",
         )
 
-    stream_url = f"/api/videos/{video.id}/stream" if video.status == "ready" and video.video_path else None
+    stream_url = (
+        f"/api/videos/{video.id}/stream"
+        if video.source_type == "upload" and video.status == "ready" and video.video_path
+        else None
+    )
+    embed_url = (
+        f"https://www.youtube.com/embed/{video.youtube_id}"
+        if video.source_type == "youtube" and video.youtube_id
+        else None
+    )
     return VideoDetailResponse(
         id=video.id,
         title=video.title,
         description=video.description,
+        source_type=video.source_type,
+        youtube_id=video.youtube_id,
+        embed_url=embed_url,
         duration_sec=video.duration_sec,
         status=video.status,
         progress_percent=video.progress_percent,
