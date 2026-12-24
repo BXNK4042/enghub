@@ -6,6 +6,7 @@ from sqlalchemy.orm import Session
 from app.database import get_db
 from app.models import Quiz, QuizAttempt
 from app.schemas import QuizSubmitRequest, QuizSubmitResponse
+from app.services.quiz_generator import format_timestamp_range
 
 router = APIRouter(prefix="/api/quizzes", tags=["Quizzes"])
 
@@ -44,5 +45,8 @@ def submit_quiz_answer(
         is_correct=attempt.is_correct,
         correct_answer=quiz.correct_answer,
         explanation=quiz.explanation,
+        source_start_sec=quiz.source_start_sec,
+        source_end_sec=quiz.source_end_sec,
+        source_timestamp_label=format_timestamp_range(quiz.source_start_sec, quiz.source_end_sec),
         answered_at=attempt.answered_at,
     )

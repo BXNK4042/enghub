@@ -71,6 +71,8 @@ class Quiz(Base):
         index=True,
     )
     trigger_time_sec: Mapped[int] = mapped_column(Integer, nullable=False, index=True)
+    source_start_sec: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    source_end_sec: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
     category: Mapped[str] = mapped_column(String(32), nullable=False)
     question_text: Mapped[str] = mapped_column(Text, nullable=False)
     choices_json: Mapped[dict[str, str]] = mapped_column(JSON, nullable=False)

@@ -102,7 +102,11 @@ def _set_progress(db, video: Video, percent: int, stage: str) -> None:
     db.commit()
 
 
-def process_youtube_pipeline(video_id: int, youtube_id: str) -> None:
+def process_youtube_pipeline(
+    video_id: int,
+    youtube_id: str,
+    auto_generate_quizzes: bool = False,
+) -> None:
     """Background task: fetch YouTube captions (or audio+Whisper fallback) -> Gemini quizzes."""
     storage = get_storage()
     job_token = uuid.uuid4().hex[:12]
@@ -159,12 +163,14 @@ def process_youtube_pipeline(video_id: int, youtube_id: str) -> None:
                 on_progress=_on_whisper_progress,
             )
 
-        _set_progress(db, video, 80, "generating_quizzes")
-        quiz_dicts = generate_quizzes(
-            video_title=video.title,
-            duration_sec=duration_sec,
-            segments=segments,
-        )
+        quiz_dicts: list[dict[str, Any]] = []
+        if auto_generate_quizzes:
+            _set_progress(db, video, 80, "generating_quizzes")
+            quiz_dicts = generate_quizzes(
+                video_title=video.title,
+                duration_sec=duration_sec,
+                segments=segments,
+            )
 
         _set_progress(db, video, 95, "saving")
         db.add(
@@ -179,6 +185,8 @@ def process_youtube_pipeline(video_id: int, youtube_id: str) -> None:
                 Quiz(
                     video_id=video.id,
                     trigger_time_sec=quiz_data["trigger_time_sec"],
+                    source_start_sec=quiz_data["source_start_sec"],
+                    source_end_sec=quiz_data["source_end_sec"],
                     category=quiz_data["category"],
                     question_text=quiz_data["question_text"],
                     choices_json=quiz_data["choices_json"],

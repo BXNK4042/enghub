@@ -24,6 +24,10 @@ class YouTubeImportRequest(BaseModel):
     youtube_url: str = Field(..., min_length=5, description="YouTube video URL or 11-char video ID.")
     title: Optional[str] = Field(None, max_length=255, description="Optional custom title (auto-fetched if omitted).")
     description: Optional[str] = Field(None, description="Optional lesson description.")
+    auto_generate_quizzes: bool = Field(
+        False,
+        description="If false (default), only fetch transcript so the frontend 'Generate Quiz' button creates quizzes on demand.",
+    )
 
 
 class VideoListItem(BaseModel):
@@ -64,12 +68,38 @@ class VideoDetailResponse(BaseModel):
 # ---------------------------------------------------------------------------
 
 
+class QuizGenerateRequest(BaseModel):
+    num_questions: int = Field(
+        5,
+        ge=1,
+        le=20,
+        description="Number of comprehension/grammar/vocabulary questions to generate (1-20).",
+    )
+    start_sec: Optional[int] = Field(
+        None,
+        ge=0,
+        description="Optional start timestamp (seconds) to focus questions on a specific clip range.",
+    )
+    end_sec: Optional[int] = Field(
+        None,
+        ge=1,
+        description="Optional end timestamp (seconds) to focus questions on a specific clip range.",
+    )
+    replace_existing: bool = Field(
+        True,
+        description="If true, replace previous quizzes for this video; if false, append new questions.",
+    )
+
+
 class QuizStudentOut(BaseModel):
     """Quiz payload returned to students (intentionally omits correct_answer & explanation)."""
 
     id: int
     video_id: int
     trigger_time_sec: int
+    source_start_sec: int
+    source_end_sec: int
+    source_timestamp_label: str
     category: QuizCategory
     question_text: str
     choices: dict[str, str]
@@ -103,6 +133,9 @@ class QuizSubmitResponse(BaseModel):
     is_correct: bool
     correct_answer: AnswerChoice
     explanation: str
+    source_start_sec: int
+    source_end_sec: int
+    source_timestamp_label: str
     answered_at: datetime
 
 
@@ -166,10 +199,15 @@ class GeneratedChoices(BaseModel):
 
 
 class GeneratedQuizItem(BaseModel):
-    trigger_time_sec: int = Field(
+    source_start_sec: int = Field(
         ...,
         ge=0,
-        description="Integer timestamp in seconds aligned to the end of the relevant transcript segment.",
+        description="Start timestamp in seconds where this concept begins in the video (so students can jump back to rewatch).",
+    )
+    source_end_sec: int = Field(
+        ...,
+        ge=0,
+        description="End timestamp in seconds where this concept finishes in the video.",
     )
     category: QuizCategory = Field(
         ...,

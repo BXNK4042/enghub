@@ -182,7 +182,11 @@ def _update_video_progress(
     db.commit()
 
 
-def process_video_pipeline(video_id: int, raw_upload_path: Path) -> None:
+def process_video_pipeline(
+    video_id: int,
+    raw_upload_path: Path,
+    auto_generate_quizzes: bool = False,
+) -> None:
     """Background task: FFmpeg compress -> extract MP3 -> transcribe -> generate Gemini quizzes."""
     storage = get_storage()
     job_token = uuid.uuid4().hex[:12]
@@ -238,20 +242,22 @@ def process_video_pipeline(video_id: int, raw_upload_path: Path) -> None:
             on_progress=_on_transcribe_progress,
         )
 
-        # 4. Generate KMITL English Exit Exam checkpoint quizzes via Gemini (progress: 85%)
-        _update_video_progress(db, video, 85, "generating_quizzes", last_reported)
-        quiz_dicts = generate_quizzes(
-            video_title=video.title,
-            duration_sec=duration_sec,
-            segments=segments,
-        )
+        # 4. Optionally generate quizzes upfront (default False: frontend button triggers on demand)
+        quiz_dicts: list[dict] = []
+        if auto_generate_quizzes:
+            _update_video_progress(db, video, 85, "generating_quizzes", last_reported)
+            quiz_dicts = generate_quizzes(
+                video_title=video.title,
+                duration_sec=duration_sec,
+                segments=segments,
+            )
 
-        # 5. Persist compressed MP4 only after AI pipeline succeeds (progress: 95%)
+        # 5. Persist compressed MP4 only after processing succeeds (progress: 95%)
         _update_video_progress(db, video, 95, "saving", last_reported)
         final_filename = f"video_{video_id}_{job_token}.mp4"
         storage_key = storage.save_video(temp_compressed_path, final_filename)
 
-        # 6. Save transcript, quizzes, and mark video ready (progress: 100%)
+        # 6. Save transcript, optional quizzes, and mark video ready (progress: 100%)
         transcript = Transcript(
             video_id=video.id,
             full_text=full_text,
@@ -264,6 +270,8 @@ def process_video_pipeline(video_id: int, raw_upload_path: Path) -> None:
                 Quiz(
                     video_id=video.id,
                     trigger_time_sec=quiz_data["trigger_time_sec"],
+                    source_start_sec=quiz_data["source_start_sec"],
+                    source_end_sec=quiz_data["source_end_sec"],
                     category=quiz_data["category"],
                     question_text=quiz_data["question_text"],
                     choices_json=quiz_data["choices_json"],

@@ -25,6 +25,7 @@ from app.config import get_settings
 from app.database import get_db
 from app.models import Quiz, Transcript, Video
 from app.schemas import (
+    QuizGenerateRequest,
     QuizStudentOut,
     TranscriptSegment,
     VideoDeleteResponse,
@@ -34,7 +35,7 @@ from app.schemas import (
     VideoUploadResponse,
     YouTubeImportRequest,
 )
-from app.services.quiz_generator import generate_quizzes
+from app.services.quiz_generator import format_timestamp_range, generate_quizzes
 from app.services.storage import get_storage
 from app.services.video_processor import process_video_pipeline
 from app.services.youtube_processor import (
@@ -121,6 +122,10 @@ async def upload_video(
     file: UploadFile = File(..., description="Video file to upload and process."),
     title: str = Form(..., min_length=1, max_length=255),
     description: Optional[str] = Form(None),
+    auto_generate_quizzes: bool = Form(
+        False,
+        description="If false (default), frontend 'Generate Quiz' button creates quizzes on demand.",
+    ),
     db: Session = Depends(get_db),
 ) -> VideoUploadResponse:
     """Upload a video, create a processing record, and kick off the background AI pipeline."""
@@ -194,12 +199,17 @@ async def upload_video(
     db.commit()
     db.refresh(video)
 
-    background_tasks.add_task(process_video_pipeline, video.id, raw_upload_path)
+    background_tasks.add_task(
+        process_video_pipeline,
+        video.id,
+        raw_upload_path,
+        auto_generate_quizzes,
+    )
 
     return VideoUploadResponse(
         video_id=video.id,
         status=video.status,
-        message="Video uploaded. Compression, transcription, and quiz generation are running in the background.",
+        message="Video uploaded. Compression and transcription are running in the background.",
     )
 
 
@@ -239,12 +249,17 @@ def import_youtube_video(
     db.commit()
     db.refresh(video)
 
-    background_tasks.add_task(process_youtube_pipeline, video.id, youtube_id)
+    background_tasks.add_task(
+        process_youtube_pipeline,
+        video.id,
+        youtube_id,
+        payload.auto_generate_quizzes,
+    )
 
     return VideoUploadResponse(
         video_id=video.id,
         status=video.status,
-        message=f"YouTube video ({youtube_id}) queued. Transcript extraction and quiz generation are running in the background.",
+        message=f"YouTube video ({youtube_id}) queued. Transcript extraction is running in the background.",
     )
 
 
@@ -358,12 +373,26 @@ def stream_video(
     )
 
 
+def _quiz_to_student_out(q: Quiz) -> QuizStudentOut:
+    return QuizStudentOut(
+        id=q.id,
+        video_id=q.video_id,
+        trigger_time_sec=q.trigger_time_sec,
+        source_start_sec=q.source_start_sec,
+        source_end_sec=q.source_end_sec,
+        source_timestamp_label=format_timestamp_range(q.source_start_sec, q.source_end_sec),
+        category=q.category,
+        question_text=q.question_text,
+        choices=q.choices_json,
+    )
+
+
 @router.get("/{video_id}/quizzes", response_model=list[QuizStudentOut])
 def list_video_quizzes(
     video_id: int,
     db: Session = Depends(get_db),
 ) -> list[QuizStudentOut]:
-    """Return quizzes for a video ordered by trigger_time_sec without answers or explanations."""
+    """Return quizzes for a video ordered by source_start_sec without answers or explanations."""
     video = db.get(Video, video_id)
     if not video:
         raise HTTPException(
@@ -374,21 +403,80 @@ def list_video_quizzes(
     stmt = (
         select(Quiz)
         .where(Quiz.video_id == video_id)
-        .order_by(Quiz.trigger_time_sec.asc(), Quiz.id.asc())
+        .order_by(Quiz.source_start_sec.asc(), Quiz.id.asc())
     )
     quizzes = db.scalars(stmt).all()
+    return [_quiz_to_student_out(q) for q in quizzes]
 
-    return [
-        QuizStudentOut(
-            id=q.id,
-            video_id=q.video_id,
-            trigger_time_sec=q.trigger_time_sec,
-            category=q.category,
-            question_text=q.question_text,
-            choices=q.choices_json,
+
+@router.post("/{video_id}/quizzes/generate", response_model=list[QuizStudentOut])
+def generate_video_quizzes_on_demand(
+    video_id: int,
+    payload: QuizGenerateRequest = QuizGenerateRequest(),
+    db: Session = Depends(get_db),
+) -> list[QuizStudentOut]:
+    """On-demand quiz generator triggered by the frontend 'Generate Quiz' button."""
+    if (
+        payload.start_sec is not None
+        and payload.end_sec is not None
+        and payload.end_sec <= payload.start_sec
+    ):
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+            detail="end_sec must be greater than start_sec.",
         )
-        for q in quizzes
-    ]
+
+    video = db.get(Video, video_id)
+    if not video:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=f"Video {video_id} not found.",
+        )
+
+    transcript = db.scalar(select(Transcript).where(Transcript.video_id == video_id))
+    if not transcript or not transcript.segments_json:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail=f"Video {video_id} has no transcript ready yet (status: '{video.status}').",
+        )
+
+    duration_sec = video.duration_sec or float(transcript.segments_json[-1].get("end", 60.0))
+    quiz_dicts = generate_quizzes(
+        video_title=video.title,
+        duration_sec=duration_sec,
+        segments=transcript.segments_json,
+        num_questions=payload.num_questions,
+        start_sec=payload.start_sec,
+        end_sec=payload.end_sec,
+    )
+
+    if payload.replace_existing:
+        existing_quizzes = db.scalars(select(Quiz).where(Quiz.video_id == video_id)).all()
+        for old_quiz in existing_quizzes:
+            db.delete(old_quiz)
+        db.flush()
+
+    created: list[Quiz] = []
+    for quiz_data in quiz_dicts:
+        quiz = Quiz(
+            video_id=video.id,
+            trigger_time_sec=quiz_data["trigger_time_sec"],
+            source_start_sec=quiz_data["source_start_sec"],
+            source_end_sec=quiz_data["source_end_sec"],
+            category=quiz_data["category"],
+            question_text=quiz_data["question_text"],
+            choices_json=quiz_data["choices_json"],
+            correct_answer=quiz_data["correct_answer"],
+            explanation=quiz_data["explanation"],
+        )
+        db.add(quiz)
+        created.append(quiz)
+
+    db.commit()
+    for quiz in created:
+        db.refresh(quiz)
+
+    return [_quiz_to_student_out(q) for q in created]
 
 
 @router.get("/{video_id}/transcript", response_model=VideoTranscriptResponse)
@@ -433,62 +521,12 @@ def regenerate_video_quizzes(
     video_id: int,
     db: Session = Depends(get_db),
 ) -> list[QuizStudentOut]:
-    """Regenerate quizzes from the saved transcript without re-uploading or re-compressing."""
-    video = db.get(Video, video_id)
-    if not video:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail=f"Video {video_id} not found.",
-        )
-
-    transcript = db.scalar(select(Transcript).where(Transcript.video_id == video_id))
-    if not transcript or not transcript.segments_json:
-        raise HTTPException(
-            status_code=status.HTTP_409_CONFLICT,
-            detail=f"Video {video_id} has no transcript available for quiz generation.",
-        )
-
-    duration_sec = video.duration_sec or float(transcript.segments_json[-1].get("end", 60.0))
-    quiz_dicts = generate_quizzes(
-        video_title=video.title,
-        duration_sec=duration_sec,
-        segments=transcript.segments_json,
+    """Alias for on-demand quiz regeneration with default settings."""
+    return generate_video_quizzes_on_demand(
+        video_id=video_id,
+        payload=QuizGenerateRequest(replace_existing=True),
+        db=db,
     )
-
-    existing_quizzes = db.scalars(select(Quiz).where(Quiz.video_id == video_id)).all()
-    for old_quiz in existing_quizzes:
-        db.delete(old_quiz)
-    db.flush()
-
-    created: list[Quiz] = []
-    for quiz_data in quiz_dicts:
-        quiz = Quiz(
-            video_id=video.id,
-            trigger_time_sec=quiz_data["trigger_time_sec"],
-            category=quiz_data["category"],
-            question_text=quiz_data["question_text"],
-            choices_json=quiz_data["choices_json"],
-            correct_answer=quiz_data["correct_answer"],
-            explanation=quiz_data["explanation"],
-        )
-        db.add(quiz)
-        created.append(quiz)
-
-    db.commit()
-    for quiz in created:
-        db.refresh(quiz)
-
-    return [
-        QuizStudentOut(
-            id=q.id,
-            video_id=q.video_id,
-            trigger_time_sec=q.trigger_time_sec,
-            category=q.category,
-            question_text=q.question_text,
-            choices=q.choices_json,
-        )
-        for q in created
-    ]
 
 
 @router.delete("/{video_id}", response_model=VideoDeleteResponse)
