@@ -1,5 +1,16 @@
-import type { ButtonHTMLAttributes } from "react";
+import type { ComponentProps } from "react";
+import { Button } from "@/components/ui/button";
 
-export function Pill(props: ButtonHTMLAttributes<HTMLButtonElement>) {
-  return <button type="button" {...props} />;
+export interface PillProps extends Omit<ComponentProps<typeof Button>, "variant"> {
+  selected?: boolean;
+}
+
+export function Pill({ selected = false, ...props }: PillProps) {
+  return (
+    <Button
+      variant={selected ? "default" : "secondary"}
+      aria-pressed={selected}
+      {...props}
+    />
+  );
 }
