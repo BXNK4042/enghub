@@ -21,6 +21,7 @@ class Settings(BaseSettings):
     # Gemini LLM settings
     gemini_api_key: str = ""
     gemini_model: str = "gemini-3.8-flash"
+    gemini_fallback_model: str = ""
 
     # Speech-to-Text settings
     stt_provider: Literal["local", "groq"] = "local"

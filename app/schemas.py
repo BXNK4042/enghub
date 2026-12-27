@@ -24,10 +24,6 @@ class YouTubeImportRequest(BaseModel):
     youtube_url: str = Field(..., min_length=5, description="YouTube video URL or 11-char video ID.")
     title: Optional[str] = Field(None, max_length=255, description="Optional custom title (auto-fetched if omitted).")
     description: Optional[str] = Field(None, description="Optional lesson description.")
-    auto_generate_quizzes: bool = Field(
-        False,
-        description="If false (default), only fetch transcript so the frontend 'Generate Quiz' button creates quizzes on demand.",
-    )
 
 
 class VideoListItem(BaseModel):
@@ -96,7 +92,6 @@ class QuizStudentOut(BaseModel):
 
     id: int
     video_id: int
-    trigger_time_sec: int
     source_start_sec: int
     source_end_sec: int
     source_timestamp_label: str
@@ -169,7 +164,7 @@ class QuizAttemptItem(BaseModel):
     video_title: str
     quiz_id: int
     category: QuizCategory
-    trigger_time_sec: int
+    source_start_sec: int
     selected_answer: AnswerChoice
     correct_answer: AnswerChoice
     is_correct: bool

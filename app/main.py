@@ -9,7 +9,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy import update
 
 from app.config import get_settings
-from app.database import SessionLocal, init_db
+from app.database import SessionLocal
 from app.models import Video
 from app.routers import quizzes, users, videos
 from app.services.storage import get_storage
@@ -53,8 +53,7 @@ def _recover_interrupted_jobs() -> None:
 
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
-    """Initialize database tables, local storage directories, and recover stale jobs."""
-    init_db()
+    """Initialize local storage directories and recover stale jobs on startup."""
     get_storage()
     _recover_interrupted_jobs()
     yield

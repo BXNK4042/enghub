@@ -1,30 +1,13 @@
-"""Abstracted video storage backend (local disk default, swappable to B2/Supabase)."""
+"""Local disk storage for uploaded and compressed video files."""
 
-from abc import ABC, abstractmethod
 from pathlib import Path
 import shutil
 
 from app.config import get_settings
 
 
-class StorageBackend(ABC):
-    """Interface for storing and retrieving compressed video files."""
-
-    @abstractmethod
-    def save_video(self, source_path: Path, filename: str) -> str:
-        """Persist a compressed video file and return its storage key/path."""
-
-    @abstractmethod
-    def get_video_path(self, storage_key: str) -> Path:
-        """Resolve a storage key to a readable local file path."""
-
-    @abstractmethod
-    def delete_video(self, storage_key: str) -> None:
-        """Delete a stored video if it exists."""
-
-
-class LocalStorageBackend(StorageBackend):
-    """Stores compressed videos on local disk under `<STORAGE_DIR>/videos/`."""
+class LocalStorage:
+    """Stores compressed videos under `<STORAGE_DIR>/videos/` and temp files under `tmp/`."""
 
     def __init__(self, base_dir: Path) -> None:
         self.base_dir = base_dir.resolve()
@@ -55,7 +38,6 @@ class LocalStorageBackend(StorageBackend):
             path.unlink()
 
 
-def get_storage() -> LocalStorageBackend:
-    """Factory returning the active storage backend."""
-    settings = get_settings()
-    return LocalStorageBackend(settings.storage_path)
+def get_storage() -> LocalStorage:
+    """Return local storage rooted at the configured storage directory."""
+    return LocalStorage(get_settings().storage_path)

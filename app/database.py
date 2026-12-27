@@ -44,13 +44,6 @@ class Base(DeclarativeBase):
     """Base class for all SQLAlchemy ORM models."""
 
 
-def init_db() -> None:
-    """Create all database tables if they do not exist."""
-    import app.models  # noqa: F401  # Ensure models are registered on Base.metadata
-
-    Base.metadata.create_all(bind=engine)
-
-
 def get_db() -> Generator[Session, None, None]:
     """FastAPI dependency that yields a scoped database session."""
     db = SessionLocal()

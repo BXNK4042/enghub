@@ -54,7 +54,7 @@ def get_user_progress(
                 video_title=video.title,
                 quiz_id=quiz.id,
                 category=quiz.category,
-                trigger_time_sec=quiz.trigger_time_sec,
+                source_start_sec=quiz.source_start_sec,
                 selected_answer=attempt.selected_answer,
                 correct_answer=quiz.correct_answer,
                 is_correct=attempt.is_correct,

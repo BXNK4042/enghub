@@ -1,8 +1,6 @@
-"""Video upload, metadata, HTTP Range streaming, and student quiz listing endpoints."""
+"""Video upload, metadata, streaming, transcript, and on-demand quiz endpoints."""
 
-from collections.abc import Generator
 from pathlib import Path
-import re
 from typing import Optional
 import uuid
 
@@ -13,11 +11,10 @@ from fastapi import (
     File,
     Form,
     HTTPException,
-    Request,
     UploadFile,
     status,
 )
-from fastapi.responses import StreamingResponse
+from fastapi.responses import FileResponse
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
@@ -35,7 +32,7 @@ from app.schemas import (
     VideoUploadResponse,
     YouTubeImportRequest,
 )
-from app.services.quiz_generator import format_timestamp_range, generate_quizzes
+from app.services.quiz_generator import format_timestamp_range, generate_quizzes, save_quizzes
 from app.services.storage import get_storage
 from app.services.video_processor import process_video_pipeline
 from app.services.youtube_processor import (
@@ -48,68 +45,19 @@ router = APIRouter(prefix="/api/videos", tags=["Videos"])
 
 ALLOWED_VIDEO_EXTENSIONS = {".mp4", ".mov", ".mkv", ".avi", ".webm", ".m4v", ".mpeg", ".mpg"}
 UPLOAD_CHUNK_SIZE = 1024 * 1024  # 1 MB
-STREAM_CHUNK_SIZE = 1024 * 1024  # 1 MB
-RANGE_HEADER_RE = re.compile(r"^bytes=(\d*)-(\d*)$")
 
 
-def _iter_file_range(
-    file_path: Path,
-    start: int,
-    end: int,
-    chunk_size: int = STREAM_CHUNK_SIZE,
-) -> Generator[bytes, None, None]:
-    with file_path.open("rb") as f:
-        f.seek(start)
-        remaining = end - start + 1
-        while remaining > 0:
-            data = f.read(min(chunk_size, remaining))
-            if not data:
-                break
-            remaining -= len(data)
-            yield data
-
-
-def _parse_range_header(range_header: str, file_size: int) -> tuple[int, int]:
-    match = RANGE_HEADER_RE.match(range_header.strip())
-    if not match:
-        raise HTTPException(
-            status_code=status.HTTP_416_REQUESTED_RANGE_NOT_SATISFIABLE,
-            detail="Invalid Range header format.",
-            headers={"Content-Range": f"bytes */{file_size}"},
-        )
-
-    start_str, end_str = match.groups()
-    if not start_str and not end_str:
-        raise HTTPException(
-            status_code=status.HTTP_416_REQUESTED_RANGE_NOT_SATISFIABLE,
-            detail="Empty Range header.",
-            headers={"Content-Range": f"bytes */{file_size}"},
-        )
-
-    if start_str == "":
-        # Suffix byte range: bytes=-N (last N bytes)
-        suffix_length = int(end_str)
-        if suffix_length <= 0:
-            raise HTTPException(
-                status_code=status.HTTP_416_REQUESTED_RANGE_NOT_SATISFIABLE,
-                detail="Invalid suffix range.",
-                headers={"Content-Range": f"bytes */{file_size}"},
-            )
-        start = max(0, file_size - suffix_length)
-        end = file_size - 1
-    else:
-        start = int(start_str)
-        end = int(end_str) if end_str else file_size - 1
-
-    if start >= file_size or end < start:
-        raise HTTPException(
-            status_code=status.HTTP_416_REQUESTED_RANGE_NOT_SATISFIABLE,
-            detail="Requested range is out of bounds.",
-            headers={"Content-Range": f"bytes */{file_size}"},
-        )
-
-    end = min(end, file_size - 1)
-    return start, end
+def _quiz_to_student_out(q: Quiz) -> QuizStudentOut:
+    return QuizStudentOut(
+        id=q.id,
+        video_id=q.video_id,
+        source_start_sec=q.source_start_sec,
+        source_end_sec=q.source_end_sec,
+        source_timestamp_label=format_timestamp_range(q.source_start_sec, q.source_end_sec),
+        category=q.category,
+        question_text=q.question_text,
+        choices=q.choices_json,
+    )
 
 
 @router.post(
@@ -122,13 +70,9 @@ async def upload_video(
     file: UploadFile = File(..., description="Video file to upload and process."),
     title: str = Form(..., min_length=1, max_length=255),
     description: Optional[str] = Form(None),
-    auto_generate_quizzes: bool = Form(
-        False,
-        description="If false (default), frontend 'Generate Quiz' button creates quizzes on demand.",
-    ),
     db: Session = Depends(get_db),
 ) -> VideoUploadResponse:
-    """Upload a video, create a processing record, and kick off the background AI pipeline."""
+    """Upload a video, create a processing record, and kick off the background pipeline."""
     cleaned_title = title.strip()
     if not cleaned_title:
         raise HTTPException(
@@ -150,8 +94,7 @@ async def upload_video(
     max_upload_bytes = settings.max_upload_mb * 1024 * 1024
 
     storage = get_storage()
-    raw_filename = f"raw_{uuid.uuid4().hex}{suffix}"
-    raw_upload_path = storage.tmp_dir / raw_filename
+    raw_upload_path = storage.tmp_dir / f"raw_{uuid.uuid4().hex}{suffix}"
 
     total_bytes = 0
     try:
@@ -168,12 +111,10 @@ async def upload_video(
                     )
                 out_file.write(chunk)
     except HTTPException:
-        if raw_upload_path.exists():
-            raw_upload_path.unlink(missing_ok=True)
+        raw_upload_path.unlink(missing_ok=True)
         raise
     except Exception as exc:
-        if raw_upload_path.exists():
-            raw_upload_path.unlink(missing_ok=True)
+        raw_upload_path.unlink(missing_ok=True)
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             detail=f"Failed to save uploaded file: {exc}",
@@ -199,12 +140,7 @@ async def upload_video(
     db.commit()
     db.refresh(video)
 
-    background_tasks.add_task(
-        process_video_pipeline,
-        video.id,
-        raw_upload_path,
-        auto_generate_quizzes,
-    )
+    background_tasks.add_task(process_video_pipeline, video.id, raw_upload_path)
 
     return VideoUploadResponse(
         video_id=video.id,
@@ -223,7 +159,7 @@ def import_youtube_video(
     background_tasks: BackgroundTasks,
     db: Session = Depends(get_db),
 ) -> VideoUploadResponse:
-    """Import a YouTube video by URL (embed playback, zero video storage, supports long videos)."""
+    """Import a YouTube video by URL (embed playback, zero video storage)."""
     try:
         youtube_id = extract_youtube_id(payload.youtube_url)
     except ValueError as exc:
@@ -249,12 +185,7 @@ def import_youtube_video(
     db.commit()
     db.refresh(video)
 
-    background_tasks.add_task(
-        process_youtube_pipeline,
-        video.id,
-        youtube_id,
-        payload.auto_generate_quizzes,
-    )
+    background_tasks.add_task(process_youtube_pipeline, video.id, youtube_id)
 
     return VideoUploadResponse(
         video_id=video.id,
@@ -309,12 +240,8 @@ def get_video(video_id: int, db: Session = Depends(get_db)) -> VideoDetailRespon
 
 
 @router.get("/{video_id}/stream")
-def stream_video(
-    video_id: int,
-    request: Request,
-    db: Session = Depends(get_db),
-) -> StreamingResponse:
-    """Stream the compressed MP4 with HTTP Range (206 Partial Content) support for seeking."""
+def stream_video(video_id: int, db: Session = Depends(get_db)) -> FileResponse:
+    """Stream the compressed MP4 with built-in HTTP Range (206 Partial Content) support."""
     video = db.get(Video, video_id)
     if not video:
         raise HTTPException(
@@ -328,63 +255,14 @@ def stream_video(
             detail=f"Video {video_id} is not ready for streaming (current status: '{video.status}').",
         )
 
-    storage = get_storage()
-    file_path = storage.get_video_path(video.video_path)
-    if not file_path.exists() or not file_path.is_file():
+    file_path = get_storage().get_video_path(video.video_path)
+    if not file_path.exists() or not file_path.is_file() or file_path.stat().st_size == 0:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
-            detail="Compressed video file is missing from storage.",
+            detail="Compressed video file is missing or empty.",
         )
 
-    file_size = file_path.stat().st_size
-    if file_size == 0:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="Compressed video file is empty.",
-        )
-
-    range_header = request.headers.get("range")
-    if range_header:
-        start, end = _parse_range_header(range_header, file_size)
-        content_length = end - start + 1
-        headers = {
-            "Content-Range": f"bytes {start}-{end}/{file_size}",
-            "Accept-Ranges": "bytes",
-            "Content-Length": str(content_length),
-            "Content-Type": "video/mp4",
-        }
-        return StreamingResponse(
-            _iter_file_range(file_path, start, end),
-            status_code=status.HTTP_206_PARTIAL_CONTENT,
-            headers=headers,
-            media_type="video/mp4",
-        )
-
-    headers = {
-        "Accept-Ranges": "bytes",
-        "Content-Length": str(file_size),
-        "Content-Type": "video/mp4",
-    }
-    return StreamingResponse(
-        _iter_file_range(file_path, 0, file_size - 1),
-        status_code=status.HTTP_200_OK,
-        headers=headers,
-        media_type="video/mp4",
-    )
-
-
-def _quiz_to_student_out(q: Quiz) -> QuizStudentOut:
-    return QuizStudentOut(
-        id=q.id,
-        video_id=q.video_id,
-        trigger_time_sec=q.trigger_time_sec,
-        source_start_sec=q.source_start_sec,
-        source_end_sec=q.source_end_sec,
-        source_timestamp_label=format_timestamp_range(q.source_start_sec, q.source_end_sec),
-        category=q.category,
-        question_text=q.question_text,
-        choices=q.choices_json,
-    )
+    return FileResponse(file_path, media_type="video/mp4")
 
 
 @router.get("/{video_id}/quizzes", response_model=list[QuizStudentOut])
@@ -450,32 +328,12 @@ def generate_video_quizzes_on_demand(
         end_sec=payload.end_sec,
     )
 
-    if payload.replace_existing:
-        existing_quizzes = db.scalars(select(Quiz).where(Quiz.video_id == video_id)).all()
-        for old_quiz in existing_quizzes:
-            db.delete(old_quiz)
-        db.flush()
-
-    created: list[Quiz] = []
-    for quiz_data in quiz_dicts:
-        quiz = Quiz(
-            video_id=video.id,
-            trigger_time_sec=quiz_data["trigger_time_sec"],
-            source_start_sec=quiz_data["source_start_sec"],
-            source_end_sec=quiz_data["source_end_sec"],
-            category=quiz_data["category"],
-            question_text=quiz_data["question_text"],
-            choices_json=quiz_data["choices_json"],
-            correct_answer=quiz_data["correct_answer"],
-            explanation=quiz_data["explanation"],
-        )
-        db.add(quiz)
-        created.append(quiz)
-
-    db.commit()
-    for quiz in created:
-        db.refresh(quiz)
-
+    created = save_quizzes(
+        db,
+        video.id,
+        quiz_dicts,
+        replace_existing=payload.replace_existing,
+    )
     return [_quiz_to_student_out(q) for q in created]
 
 
@@ -516,19 +374,6 @@ def get_video_transcript(
     )
 
 
-@router.post("/{video_id}/regenerate-quizzes", response_model=list[QuizStudentOut])
-def regenerate_video_quizzes(
-    video_id: int,
-    db: Session = Depends(get_db),
-) -> list[QuizStudentOut]:
-    """Alias for on-demand quiz regeneration with default settings."""
-    return generate_video_quizzes_on_demand(
-        video_id=video_id,
-        payload=QuizGenerateRequest(replace_existing=True),
-        db=db,
-    )
-
-
 @router.delete("/{video_id}", response_model=VideoDeleteResponse)
 def delete_video(
     video_id: int,
@@ -547,8 +392,7 @@ def delete_video(
     db.commit()
 
     if storage_key:
-        storage = get_storage()
-        storage.delete_video(storage_key)
+        get_storage().delete_video(storage_key)
 
     return VideoDeleteResponse(
         video_id=video_id,

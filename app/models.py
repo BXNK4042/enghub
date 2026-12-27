@@ -38,7 +38,7 @@ class Video(Base):
     )
     quizzes: Mapped[list["Quiz"]] = relationship(
         back_populates="video",
-        order_by="Quiz.trigger_time_sec",
+        order_by="Quiz.source_start_sec",
         cascade="all, delete-orphan",
     )
 
@@ -70,8 +70,7 @@ class Quiz(Base):
         nullable=False,
         index=True,
     )
-    trigger_time_sec: Mapped[int] = mapped_column(Integer, nullable=False, index=True)
-    source_start_sec: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    source_start_sec: Mapped[int] = mapped_column(Integer, nullable=False, default=0, index=True)
     source_end_sec: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
     category: Mapped[str] = mapped_column(String(32), nullable=False)
     question_text: Mapped[str] = mapped_column(Text, nullable=False)

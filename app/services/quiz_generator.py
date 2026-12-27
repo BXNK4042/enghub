@@ -1,14 +1,16 @@
 """Gemini LLM quiz generator styled after the KMITL English Exit Exam."""
 
 import logging
-import time
 from typing import Any, Optional
 
 from google import genai
 from google.genai import errors as genai_errors
 from google.genai import types
+from sqlalchemy import select
+from sqlalchemy.orm import Session
 
 from app.config import get_settings
+from app.models import Quiz
 from app.schemas import GeneratedQuizSet
 
 logger = logging.getLogger(__name__)
@@ -125,75 +127,39 @@ Timestamped Transcript:
         api_key=settings.gemini_api_key,
         http_options=types.HttpOptions(
             timeout=30000,
-            retry_options=types.HttpRetryOptions(attempts=1),
+            retry_options=types.HttpRetryOptions(attempts=2),
         ),
     )
 
-    fallback_models = [
-        "gemini-3.6-flash",
-        "gemini-3.5-flash-lite",
-        "gemini-3.7-flash",
-        "gemini-3.5-flash",
-    ]
-    candidate_models: list[str] = [settings.gemini_model]
-    for fallback in fallback_models:
-        if fallback not in candidate_models:
-            candidate_models.append(fallback)
+    candidate_models = [settings.gemini_model]
+    if settings.gemini_fallback_model and settings.gemini_fallback_model not in candidate_models:
+        candidate_models.append(settings.gemini_fallback_model)
 
     response = None
     last_exc: Exception | None = None
-
     for model_name in candidate_models:
-        logger.info(
-            "Requesting %d KMITL Exit Exam quiz questions from Gemini (%s)...",
-            total_count,
-            model_name,
-        )
-        max_attempts = 2
-        for attempt in range(max_attempts):
-            try:
-                response = client.models.generate_content(
-                    model=model_name,
-                    contents=prompt,
-                    config=types.GenerateContentConfig(
-                        response_mime_type="application/json",
-                        response_schema=GeneratedQuizSet,
-                        temperature=0.4,
-                    ),
-                )
-                break
-            except genai_errors.APIError as exc:
-                last_exc = exc
-                if exc.code in (404, 429, 504):
-                    logger.warning(
-                        "Gemini model '%s' returned %s; switching immediately to next fallback model...",
-                        model_name,
-                        exc.code,
-                    )
-                    break
-                if exc.code in (500, 502, 503):
-                    if attempt + 1 < max_attempts:
-                        logger.warning(
-                            "Gemini model '%s' returned %s; retrying once in 2s...",
-                            model_name,
-                            exc.code,
-                        )
-                        time.sleep(2)
-                        continue
-                    logger.warning(
-                        "Gemini model '%s' remained unavailable (%s); trying next fallback model...",
-                        model_name,
-                        exc.code,
-                    )
-                    break
-                raise
-        if response is not None:
+        logger.info("Requesting %d quiz questions from Gemini (%s)...", total_count, model_name)
+        try:
+            response = client.models.generate_content(
+                model=model_name,
+                contents=prompt,
+                config=types.GenerateContentConfig(
+                    response_mime_type="application/json",
+                    response_schema=GeneratedQuizSet,
+                    temperature=0.4,
+                ),
+            )
             break
+        except genai_errors.APIError as exc:
+            last_exc = exc
+            if model_name != candidate_models[-1]:
+                logger.warning("Gemini '%s' failed (%s); trying fallback model.", model_name, exc.code)
+                continue
+            raise
 
     if response is None:
         raise last_exc or RuntimeError("Gemini quiz generation failed without a response.")
 
-    parsed: GeneratedQuizSet
     if isinstance(response.parsed, GeneratedQuizSet):
         parsed = response.parsed
     elif response.text:
@@ -207,7 +173,6 @@ Timestamped Transcript:
         src_end = max(src_start, min(int(item.source_end_sec), max_sec))
         quizzes.append(
             {
-                "trigger_time_sec": src_start,
                 "source_start_sec": src_start,
                 "source_end_sec": src_end,
                 "category": item.category,
@@ -225,3 +190,36 @@ Timestamped Transcript:
 
     quizzes.sort(key=lambda q: (q["source_start_sec"], q["source_end_sec"]))
     return quizzes
+
+
+def save_quizzes(
+    db: Session,
+    video_id: int,
+    quiz_dicts: list[dict[str, Any]],
+    replace_existing: bool = False,
+) -> list[Quiz]:
+    """Persist generated quizzes for a video (optionally replacing existing rows)."""
+    if replace_existing:
+        existing = db.scalars(select(Quiz).where(Quiz.video_id == video_id)).all()
+        for old_quiz in existing:
+            db.delete(old_quiz)
+        db.flush()
+
+    created = [
+        Quiz(
+            video_id=video_id,
+            source_start_sec=quiz_data["source_start_sec"],
+            source_end_sec=quiz_data["source_end_sec"],
+            category=quiz_data["category"],
+            question_text=quiz_data["question_text"],
+            choices_json=quiz_data["choices_json"],
+            correct_answer=quiz_data["correct_answer"],
+            explanation=quiz_data["explanation"],
+        )
+        for quiz_data in quiz_dicts
+    ]
+    db.add_all(created)
+    db.commit()
+    for quiz in created:
+        db.refresh(quiz)
+    return created
