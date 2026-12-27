@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="115 380 765 245" width="765" height="245" role="img" aria-label="EngHub logo">
+  <rect x="478" y="388" width="392" height="224" rx="28" fill="#4F46E5" />
+  <text
+    x="458"
+    y="565"
+    text-anchor="end"
+    fill="#FFFFFF"
+    font-family="Arial, Helvetica, 'Liberation Sans', sans-serif"
+    font-size="186"
+    font-weight="900"
+    letter-spacing="-3"
+  >Eng</text>
+  <text
+    x="674"
+    y="565"
+    text-anchor="middle"
+    fill="#FFFFFF"
+    font-family="Arial, Helvetica, 'Liberation Sans', sans-serif"
+    font-size="186"
+    font-weight="900"
+    letter-spacing="-3"
+  >hub</text>
+</svg>
