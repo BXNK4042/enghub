@@ -66,7 +66,7 @@ export function GuideSidebar() {
 
   return (
     <Sidebar collapsible="icon">
-      <SidebarHeader>
+      <SidebarHeader className="h-14 justify-center border-b px-4 py-0 group-data-[collapsible=icon]:px-2">
         <SidebarMenu>
           <SidebarMenuItem>
             <SidebarMenuButton
@@ -79,7 +79,7 @@ export function GuideSidebar() {
                 viewBox="115 380 765 245"
                 role="img"
                 aria-label="EngHub"
-                className="h-7! w-auto! shrink-0 group-data-[collapsible=icon]:hidden"
+                className="h-6! w-auto! shrink-0 group-data-[collapsible=icon]:hidden"
               >
                 <rect x="478" y="388" width="392" height="224" rx="28" fill="#4F46E5" />
                 <text
@@ -118,11 +118,13 @@ export function GuideSidebar() {
         </SidebarMenu>
       </SidebarHeader>
 
-      <SidebarContent>
-        <SidebarGroup>
-          <SidebarGroupLabel>Browse</SidebarGroupLabel>
+      <SidebarContent className="gap-6 py-4">
+        <SidebarGroup className="px-4 py-0 group-data-[collapsible=icon]:px-2">
+          <SidebarGroupLabel className="mb-2 h-auto py-0">
+            Browse
+          </SidebarGroupLabel>
           <SidebarGroupContent>
-            <SidebarMenu>
+            <SidebarMenu className="gap-1">
               {guideItems.map((item) => {
                 const isActive = activeCategory === item.category;
                 return (
