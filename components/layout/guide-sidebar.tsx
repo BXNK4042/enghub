@@ -1,6 +1,6 @@
 "use client";
 
-import { Code2, Home, Mic, PlaySquare, Tv, Zap } from "lucide-react";
+import { Code2, Home, Mic, PlaySquare, Zap } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 import type { ReactNode } from "react";
@@ -74,15 +74,45 @@ export function GuideSidebar() {
               tooltip="EngHub"
               render={<Link href="/" />}
             >
-              <div className="flex aspect-square size-8 items-center justify-center rounded-lg bg-primary text-primary-foreground">
-                <Tv className="size-4" />
-              </div>
-              <div className="grid flex-1 text-left text-sm leading-tight">
-                <span className="truncate font-semibold">EngHub</span>
-                <span className="truncate text-xs text-muted-foreground">
-                  English Video Feed
-                </span>
-              </div>
+              <svg
+                xmlns="http://www.w3.org/2000/svg"
+                viewBox="115 380 765 245"
+                role="img"
+                aria-label="EngHub"
+                className="h-7! w-auto! shrink-0 group-data-[collapsible=icon]:hidden"
+              >
+                <rect x="478" y="388" width="392" height="224" rx="28" fill="#4F46E5" />
+                <text
+                  x="458"
+                  y="565"
+                  textAnchor="end"
+                  fill="currentColor"
+                  fontFamily="Arial, Helvetica, 'Liberation Sans', sans-serif"
+                  fontSize="186"
+                  fontWeight="900"
+                  letterSpacing="-3"
+                >
+                  Eng
+                </text>
+                <text
+                  x="674"
+                  y="565"
+                  textAnchor="middle"
+                  fill="#FFFFFF"
+                  fontFamily="Arial, Helvetica, 'Liberation Sans', sans-serif"
+                  fontSize="186"
+                  fontWeight="900"
+                  letterSpacing="-3"
+                >
+                  hub
+                </text>
+              </svg>
+              <span
+                aria-hidden="true"
+                className="hidden aspect-square size-8 items-center justify-center rounded-lg bg-[#4F46E5] text-xs font-black tracking-tight text-white group-data-[collapsible=icon]:flex"
+              >
+                Eh
+              </span>
             </SidebarMenuButton>
           </SidebarMenuItem>
         </SidebarMenu>
