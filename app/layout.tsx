@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Geist } from "next/font/google";
 import { Suspense } from "react";
 import { AppShell } from "@/components/layout/app-shell";
+import { TooltipProvider } from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils";
 import "./globals.css";
 
@@ -34,9 +35,11 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />
       </head>
       <body className="min-h-full bg-background font-sans text-foreground">
-        <Suspense fallback={<div className="min-h-screen bg-background" />}>
-          <AppShell>{children}</AppShell>
-        </Suspense>
+        <TooltipProvider>
+          <Suspense fallback={<div className="min-h-screen bg-background" />}>
+            <AppShell>{children}</AppShell>
+          </Suspense>
+        </TooltipProvider>
       </body>
     </html>
   );
