@@ -24,7 +24,7 @@ export function VideoCard({ video }: { video: Video }) {
           <DurationBadge durationSeconds={video.durationSeconds} />
         </AspectRatio>
 
-        <div className="mt-3 min-w-0 space-y-1.5">
+        <div className="mt-4 min-w-0 space-y-2">
           <h3 className="line-clamp-2 text-base leading-snug font-medium text-foreground">
             {video.title}
           </h3>

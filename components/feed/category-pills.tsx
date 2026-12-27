@@ -22,7 +22,7 @@ export function CategoryPills({
     <ScrollArea className="w-full whitespace-nowrap">
       <nav
         aria-label="Video categories"
-        className="flex h-14 items-center gap-2"
+        className="flex items-center gap-2"
       >
         {categories.map((category) => {
           const isSelected = category === active;

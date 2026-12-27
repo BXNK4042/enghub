@@ -33,7 +33,7 @@ async function HomeFeed({
   const videos = filterVideosByCategory(activeCategory);
 
   return (
-    <main>
+    <main className="flex flex-col gap-8 pt-6 pb-12">
       <CategoryPills active={activeCategory} />
       <VideoGrid videos={videos} />
     </main>
